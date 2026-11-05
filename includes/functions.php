@@ -307,6 +307,7 @@ function product_status_labels()
         'available'   => 'Available',
         'reserved'    => 'Reserved',
         'sold'        => 'Sold',
+        'out_on_memo' => 'Out on Memo',
         'unavailable' => 'Unavailable',
     ];
 }

@@ -3,6 +3,7 @@ $config = [
     'category'  => ['table' => 'gem_categories', 'label' => 'Categories', 'singular' => 'Category',  'has_slug' => true],
     'shape'     => ['table' => 'gem_shapes',     'label' => 'Shapes',     'singular' => 'Shape',      'has_slug' => false],
     'treatment' => ['table' => 'gem_treatments', 'label' => 'Treatments', 'singular' => 'Treatment',  'has_slug' => false],
+    'origin'    => ['table' => 'gem_origins',    'label' => 'Origins',    'singular' => 'Origin',     'has_slug' => false],
 ];
 $type = $_GET['type'] ?? 'category';
 if (!isset($config[$type])) $type = 'category';

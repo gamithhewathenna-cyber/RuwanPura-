@@ -85,7 +85,7 @@ require_once __DIR__ . '/layout-top.php';
     <p class="card-sub">
         <strong>Administrator</strong> has full access to everything, including this page.
         <strong>Content Uploader</strong> can only manage Home Page, About Us, and Contact Us content.
-        <strong>Gemstone Uploader</strong> can only manage the Gemstones catalogue (products, categories, shapes, treatments, enquiries).
+        <strong>Gemstone Uploader</strong> can only manage the Gemstones catalogue (products, categories, shapes, treatments, origins, enquiries).
     </p>
 
     <table class="items-table">

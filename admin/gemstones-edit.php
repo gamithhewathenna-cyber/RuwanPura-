@@ -27,10 +27,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $categoryId  = (int)($_POST['category_id'] ?? 0) ?: null;
             $shapeId     = (int)($_POST['shape_id'] ?? 0) ?: null;
             $treatmentId = (int)($_POST['treatment_id'] ?? 0) ?: null;
+            $originId    = (int)($_POST['origin_id'] ?? 0) ?: null;
             $weight      = $_POST['weight'] !== '' ? (float)$_POST['weight'] : null;
             $dimensions  = trim($_POST['dimensions'] ?? '') ?: null;
             $description = trim($_POST['description'] ?? '');
             $certInfo    = trim($_POST['certificate_info'] ?? '');
+            $certLab     = trim($_POST['certificate_lab'] ?? '') ?: null;
+
+            // Certificate file (PDF or image): replace on upload, or clear when "remove" is ticked
+            $certFile = $product['certificate_file'] ?? null;
+            if (!empty($_POST['remove_certificate_file']) && $certFile) {
+                if (file_exists(UPLOAD_DIR . '/' . $certFile)) @unlink(UPLOAD_DIR . '/' . $certFile);
+                $certFile = null;
+            }
+            $certFile = handle_upload('certificate_file', $certFile ?? '', ['pdf', 'jpg', 'jpeg', 'png', 'webp'], 10 * 1024 * 1024) ?: null;
             $status      = $_POST['status'] ?? 'available';
             if (!array_key_exists($status, product_status_labels())) $status = 'available';
             $isActive    = isset($_POST['is_active']) ? 1 : 0;
@@ -60,13 +70,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             if ($id) {
                 $slug = unique_slug('products', $name, $id);
-                $stmt = db()->prepare("UPDATE products SET name=?, slug=?, sku=?, price=?, discount_type=?, discount_value=?, discount_active=?, quantity=?, category_id=?, shape_id=?, treatment_id=?, weight=?, dimensions=?, description=?, certificate_info=?, status=?, is_active=? WHERE id=?");
-                $stmt->execute([$name, $slug, $sku, $price, $discountType, $discountValue, $discountActive, $quantity, $categoryId, $shapeId, $treatmentId, $weight, $dimensions, $description, $certInfo, $status, $isActive, $id]);
+                $stmt = db()->prepare("UPDATE products SET name=?, slug=?, sku=?, price=?, discount_type=?, discount_value=?, discount_active=?, quantity=?, category_id=?, shape_id=?, treatment_id=?, origin_id=?, weight=?, dimensions=?, description=?, certificate_info=?, certificate_lab=?, certificate_file=?, status=?, is_active=? WHERE id=?");
+                $stmt->execute([$name, $slug, $sku, $price, $discountType, $discountValue, $discountActive, $quantity, $categoryId, $shapeId, $treatmentId, $originId, $weight, $dimensions, $description, $certInfo, $certLab, $certFile, $status, $isActive, $id]);
             } else {
                 $slug = unique_slug('products', $name);
                 $ord  = db()->query("SELECT COALESCE(MAX(sort_order),0)+1 FROM products")->fetchColumn();
-                $stmt = db()->prepare("INSERT INTO products (name, slug, sku, price, discount_type, discount_value, discount_active, quantity, category_id, shape_id, treatment_id, weight, dimensions, description, certificate_info, status, is_active, sort_order) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)");
-                $stmt->execute([$name, $slug, $sku, $price, $discountType, $discountValue, $discountActive, $quantity, $categoryId, $shapeId, $treatmentId, $weight, $dimensions, $description, $certInfo, $status, $isActive, $ord]);
+                $stmt = db()->prepare("INSERT INTO products (name, slug, sku, price, discount_type, discount_value, discount_active, quantity, category_id, shape_id, treatment_id, origin_id, weight, dimensions, description, certificate_info, certificate_lab, certificate_file, status, is_active, sort_order) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)");
+                $stmt->execute([$name, $slug, $sku, $price, $discountType, $discountValue, $discountActive, $quantity, $categoryId, $shapeId, $treatmentId, $originId, $weight, $dimensions, $description, $certInfo, $certLab, $certFile, $status, $isActive, $ord]);
                 $id = (int) db()->lastInsertId();
             }
 
@@ -143,6 +153,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $categories   = get_categories_tree(false);
 $shapes       = get_shapes(false);
 $treatments   = get_treatments(false);
+$origins      = get_origins(false);
 $statusLabels = product_status_labels();
 $images       = $id ? get_product_images($id) : [];
 
@@ -166,7 +177,7 @@ require_once __DIR__ . '/layout-top.php';
                 <input type="text" name="name" class="form-control" value="<?= e($product['name'] ?? '') ?>" required>
             </div>
             <div class="form-group">
-                <label>SKU <span class="hint">(optional)</span></label>
+                <label>Lot Number <span class="hint">(unique ID, e.g. PSANEC502)</span></label>
                 <input type="text" name="sku" class="form-control" value="<?= e($product['sku'] ?? '') ?>">
             </div>
         </div>
@@ -189,8 +200,8 @@ require_once __DIR__ . '/layout-top.php';
 
         <div class="form-row">
             <div class="form-group" style="grid-column: span 2;">
-                <label>Dimensions (mm) <span class="hint">(optional)</span></label>
-                <input type="text" name="dimensions" class="form-control" value="<?= e($product['dimensions'] ?? '') ?>" placeholder="e.g. 8.2 x 6.1 x 4.3 mm">
+                <label>Measurements (mm) <span class="hint">(optional)</span></label>
+                <input type="text" name="dimensions" class="form-control" value="<?= e($product['dimensions'] ?? '') ?>" placeholder="e.g. 10.9 x 8.9">
             </div>
         </div>
 
@@ -216,6 +227,15 @@ require_once __DIR__ . '/layout-top.php';
         </div>
 
         <div class="form-row">
+            <div class="form-group">
+                <label>Origin</label>
+                <select name="origin_id" class="form-control">
+                    <option value="">— Select —</option>
+                    <?php foreach ($origins as $o): ?>
+                        <option value="<?= (int)$o['id'] ?>" <?= (isset($product['origin_id']) && (int)$product['origin_id'] === (int)$o['id']) ? 'selected' : '' ?>><?= e($o['name']) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
             <div class="form-group">
                 <label>Availability</label>
                 <select name="status" class="form-control">
@@ -283,8 +303,28 @@ require_once __DIR__ . '/layout-top.php';
             <textarea name="description" class="form-control" rows="4"><?= e($product['description'] ?? '') ?></textarea>
         </div>
 
+        <div class="form-row">
+            <div class="form-group">
+                <label>Certificate Lab <span class="hint">(e.g. AGL, GIA, GRS — optional)</span></label>
+                <input type="text" name="certificate_lab" class="form-control" value="<?= e($product['certificate_lab'] ?? '') ?>">
+            </div>
+            <div class="form-group">
+                <label>Certificate File <span class="hint">(PDF or image, up to 10MB)</span></label>
+                <input type="file" name="certificate_file" accept="application/pdf,image/jpeg,image/png,image/webp">
+                <?php if (!empty($product['certificate_file'])): ?>
+                    <div class="hint" style="margin-top:6px;">
+                        Current: <a href="<?= UPLOAD_URL . e($product['certificate_file']) ?>" target="_blank" rel="noopener">View certificate</a>
+                        — uploading a new file replaces it.
+                        <label class="switch-label" style="margin-top:6px;">
+                            <input type="checkbox" name="remove_certificate_file" value="1"> Remove current certificate
+                        </label>
+                    </div>
+                <?php endif; ?>
+            </div>
+        </div>
+
         <div class="form-group">
-            <label>Certificate Information <span class="hint">(lab name, certificate number, etc. — optional)</span></label>
+            <label>Certificate Notes <span class="hint">(certificate number, extra details — optional)</span></label>
             <textarea name="certificate_info" class="form-control" rows="2"><?= e($product['certificate_info'] ?? '') ?></textarea>
         </div>
 

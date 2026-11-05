@@ -49,6 +49,7 @@ $gemPageSections = [
     ['file' => 'gem-taxonomy.php', 'type' => 'category',  'label' => 'Categories'],
     ['file' => 'gem-taxonomy.php', 'type' => 'shape',     'label' => 'Shapes'],
     ['file' => 'gem-taxonomy.php', 'type' => 'treatment', 'label' => 'Treatments'],
+    ['file' => 'gem-taxonomy.php', 'type' => 'origin',    'label' => 'Origins'],
     ['file' => 'enquiries.php',                           'label' => 'Enquiries'],
 ];
 $onGemPage = in_array($current, ['gemstones-list.php', 'gemstones-edit.php', 'gem-taxonomy.php', 'enquiries.php'], true);

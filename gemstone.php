@@ -25,6 +25,9 @@ $statusLabels    = product_status_labels();
 $categoryName    = lookup_name('gem_categories', $product['category_id']);
 $shapeName       = lookup_name('gem_shapes', $product['shape_id']);
 $treatmentName   = lookup_name('gem_treatments', $product['treatment_id']);
+$originName      = lookup_name('gem_origins', $product['origin_id']);
+$certFile        = $product['certificate_file'] ?? '';
+$certLab         = $product['certificate_lab'] ?? '';
 $relatedProducts = get_related_products($product, 4);
 
 include __DIR__ . '/includes/header.php';
@@ -96,28 +99,43 @@ include __DIR__ . '/includes/header.php';
             <div class="product-info reveal-right">
                 <span class="product-status-badge status-<?= e($product['status']) ?>"><?= e($statusLabels[$product['status']]) ?></span>
                 <h1 class="product-title"><?= e($product['name']) ?></h1>
-                <?php if ($product['sku']): ?><p class="product-sku">SKU: <?= e($product['sku']) ?></p><?php endif; ?>
 
-                <div class="product-specs">
-                    <?php if ($product['weight'] !== null): ?><div><span>Weight</span><strong><?= e($product['weight']) ?> ct</strong></div><?php endif; ?>
-                    <?php if (!empty($product['dimensions'])): ?><div><span>Dimensions</span><strong><?= e($product['dimensions']) ?></strong></div><?php endif; ?>
-                    <?php if ($shapeName): ?><div><span>Shape</span><strong><?= e($shapeName) ?></strong></div><?php endif; ?>
-                    <?php if ($treatmentName): ?><div><span>Treatment</span><strong><?= e($treatmentName) ?></strong></div><?php endif; ?>
-                    <?php if ($categoryName): ?><div><span>Category</span><strong><?= e($categoryName) ?></strong></div><?php endif; ?>
-                </div>
+                <table class="product-details-table">
+                    <tbody>
+                        <?php if ($product['sku']): ?><tr><th>Lot Number</th><td><?= e($product['sku']) ?></td></tr><?php endif; ?>
+                        <?php if ($product['weight'] !== null): ?><tr><th>Weight</th><td><?= e($product['weight']) ?> CT</td></tr><?php endif; ?>
+                        <?php if ($shapeName): ?><tr><th>Shape</th><td><?= e($shapeName) ?></td></tr><?php endif; ?>
+                        <?php if (!empty($product['dimensions'])): ?><tr><th>Measurements</th><td><?= e(preg_replace('/\s*mm\s*$/i', '', $product['dimensions'])) ?> mm</td></tr><?php endif; ?>
+                        <?php if ($treatmentName): ?><tr><th>Treatment</th><td><?= e($treatmentName) ?></td></tr><?php endif; ?>
+                        <tr><th>Availability</th><td><span class="status-<?= e($product['status']) ?>"><?= e($statusLabels[$product['status']] ?? $product['status']) ?></span></td></tr>
+                        <?php if ($originName): ?><tr><th>Origin</th><td><?= e($originName) ?></td></tr><?php endif; ?>
+                        <tr><th>Price / ct</th><td>Price on Request</td></tr>
+                        <tr><th>Total Price</th><td>Price on Request</td></tr>
+                        <?php if ($certLab || $certFile): ?>
+                            <tr>
+                                <th>Certificates</th>
+                                <td>
+                                    <div class="product-cert-cell">
+                                        <span><?= e($certLab ?: 'Certificate') ?></span>
+                                        <?php if ($certFile): ?>
+                                            <a href="<?= UPLOAD_URL . e($certFile) ?>" download aria-label="Download certificate" title="Download certificate"><i class="fa-solid fa-download"></i></a>
+                                            <a href="<?= UPLOAD_URL . e($certFile) ?>" target="_blank" rel="noopener" aria-label="View certificate" title="View certificate"><i class="fa-solid fa-magnifying-glass"></i></a>
+                                        <?php endif; ?>
+                                    </div>
+                                </td>
+                            </tr>
+                        <?php endif; ?>
+                    </tbody>
+                </table>
+
+                <?php if ($product['certificate_info']): ?>
+                    <p class="product-cert-note"><?= nl2br(e($product['certificate_info'])) ?></p>
+                <?php endif; ?>
 
                 <?php if ($product['description']): ?>
                     <p class="product-desc"><?= nl2br(e($product['description'])) ?></p>
                 <?php endif; ?>
 
-                <?php if ($product['certificate_info']): ?>
-                    <div class="product-cert">
-                        <h4>Certificate Information</h4>
-                        <p><?= nl2br(e($product['certificate_info'])) ?></p>
-                    </div>
-                <?php endif; ?>
-
-                <p style="margin-bottom:6px;"><span class="price-now" style="font-size:24px;">Price on Request</span></p>
                 <div class="shipping-note">
                     <ul>
                         <li>Our gemstones are priced <strong>on request</strong> — prices are not listed online.</li>
