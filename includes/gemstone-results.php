@@ -49,8 +49,6 @@ $end   = min($result['total'], $result['page'] * $result['per_page']);
                             if ($p['weight'] !== null) $meta[] = $p['weight'] . ' ct';
                             $shapeName = lookup_name('gem_shapes', $p['shape_id']);
                             if ($shapeName) $meta[] = $shapeName;
-                            $originName = lookup_name('gem_origins', $p['origin_id']);
-                            if ($originName) $meta[] = $originName;
                             echo e(implode(' · ', $meta));
                         ?>
                     </p>

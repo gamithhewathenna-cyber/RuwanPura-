@@ -27,7 +27,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $categoryId  = (int)($_POST['category_id'] ?? 0) ?: null;
             $shapeId     = (int)($_POST['shape_id'] ?? 0) ?: null;
             $treatmentId = (int)($_POST['treatment_id'] ?? 0) ?: null;
-            $originId    = (int)($_POST['origin_id'] ?? 0) ?: null;
             $weight      = $_POST['weight'] !== '' ? (float)$_POST['weight'] : null;
             $dimensions  = trim($_POST['dimensions'] ?? '') ?: null;
             $description = trim($_POST['description'] ?? '');
@@ -61,13 +60,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             if ($id) {
                 $slug = unique_slug('products', $name, $id);
-                $stmt = db()->prepare("UPDATE products SET name=?, slug=?, sku=?, price=?, discount_type=?, discount_value=?, discount_active=?, quantity=?, category_id=?, shape_id=?, treatment_id=?, origin_id=?, weight=?, dimensions=?, description=?, certificate_info=?, status=?, is_active=? WHERE id=?");
-                $stmt->execute([$name, $slug, $sku, $price, $discountType, $discountValue, $discountActive, $quantity, $categoryId, $shapeId, $treatmentId, $originId, $weight, $dimensions, $description, $certInfo, $status, $isActive, $id]);
+                $stmt = db()->prepare("UPDATE products SET name=?, slug=?, sku=?, price=?, discount_type=?, discount_value=?, discount_active=?, quantity=?, category_id=?, shape_id=?, treatment_id=?, weight=?, dimensions=?, description=?, certificate_info=?, status=?, is_active=? WHERE id=?");
+                $stmt->execute([$name, $slug, $sku, $price, $discountType, $discountValue, $discountActive, $quantity, $categoryId, $shapeId, $treatmentId, $weight, $dimensions, $description, $certInfo, $status, $isActive, $id]);
             } else {
                 $slug = unique_slug('products', $name);
                 $ord  = db()->query("SELECT COALESCE(MAX(sort_order),0)+1 FROM products")->fetchColumn();
-                $stmt = db()->prepare("INSERT INTO products (name, slug, sku, price, discount_type, discount_value, discount_active, quantity, category_id, shape_id, treatment_id, origin_id, weight, dimensions, description, certificate_info, status, is_active, sort_order) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)");
-                $stmt->execute([$name, $slug, $sku, $price, $discountType, $discountValue, $discountActive, $quantity, $categoryId, $shapeId, $treatmentId, $originId, $weight, $dimensions, $description, $certInfo, $status, $isActive, $ord]);
+                $stmt = db()->prepare("INSERT INTO products (name, slug, sku, price, discount_type, discount_value, discount_active, quantity, category_id, shape_id, treatment_id, weight, dimensions, description, certificate_info, status, is_active, sort_order) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)");
+                $stmt->execute([$name, $slug, $sku, $price, $discountType, $discountValue, $discountActive, $quantity, $categoryId, $shapeId, $treatmentId, $weight, $dimensions, $description, $certInfo, $status, $isActive, $ord]);
                 $id = (int) db()->lastInsertId();
             }
 
@@ -144,7 +143,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $categories   = get_categories_tree(false);
 $shapes       = get_shapes(false);
 $treatments   = get_treatments(false);
-$origins      = get_origins(false);
 $statusLabels = product_status_labels();
 $images       = $id ? get_product_images($id) : [];
 
@@ -218,15 +216,6 @@ require_once __DIR__ . '/layout-top.php';
         </div>
 
         <div class="form-row">
-            <div class="form-group">
-                <label>Origin</label>
-                <select name="origin_id" class="form-control">
-                    <option value="">— Select —</option>
-                    <?php foreach ($origins as $o): ?>
-                        <option value="<?= (int)$o['id'] ?>" <?= (isset($product['origin_id']) && (int)$product['origin_id'] === (int)$o['id']) ? 'selected' : '' ?>><?= e($o['name']) ?></option>
-                    <?php endforeach; ?>
-                </select>
-            </div>
             <div class="form-group">
                 <label>Availability</label>
                 <select name="status" class="form-control">

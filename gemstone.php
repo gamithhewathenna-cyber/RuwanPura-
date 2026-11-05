@@ -25,7 +25,6 @@ $statusLabels    = product_status_labels();
 $categoryName    = lookup_name('gem_categories', $product['category_id']);
 $shapeName       = lookup_name('gem_shapes', $product['shape_id']);
 $treatmentName   = lookup_name('gem_treatments', $product['treatment_id']);
-$originName      = lookup_name('gem_origins', $product['origin_id']);
 $relatedProducts = get_related_products($product, 4);
 
 include __DIR__ . '/includes/header.php';
@@ -104,7 +103,6 @@ include __DIR__ . '/includes/header.php';
                     <?php if (!empty($product['dimensions'])): ?><div><span>Dimensions</span><strong><?= e($product['dimensions']) ?></strong></div><?php endif; ?>
                     <?php if ($shapeName): ?><div><span>Shape</span><strong><?= e($shapeName) ?></strong></div><?php endif; ?>
                     <?php if ($treatmentName): ?><div><span>Treatment</span><strong><?= e($treatmentName) ?></strong></div><?php endif; ?>
-                    <?php if ($originName): ?><div><span>Origin</span><strong><?= e($originName) ?></strong></div><?php endif; ?>
                     <?php if ($categoryName): ?><div><span>Category</span><strong><?= e($categoryName) ?></strong></div><?php endif; ?>
                 </div>
 

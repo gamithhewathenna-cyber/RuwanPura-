@@ -443,7 +443,6 @@ function product_filters_from_get()
         'category'  => !empty($_GET['category']) ? [(int) $_GET['category']] : [],
         'shape'     => array_map('intval', $_GET['shape'] ?? []),
         'treatment' => array_map('intval', $_GET['treatment'] ?? []),
-        'origin'    => array_map('intval', $_GET['origin'] ?? []),
         'weight'    => array_values(array_intersect((array) ($_GET['weight'] ?? []), array_keys(weight_ranges()))),
         'sort'      => array_key_exists($_GET['sort'] ?? '', sort_options()) ? $_GET['sort'] : 'featured',
     ];
@@ -464,7 +463,7 @@ function get_products($filters = [], $page = 1, $perPage = 12)
     $where  = ['p.is_active = 1'];
     $params = [];
 
-    foreach (['category' => 'category_id', 'shape' => 'shape_id', 'treatment' => 'treatment_id', 'origin' => 'origin_id'] as $key => $col) {
+    foreach (['category' => 'category_id', 'shape' => 'shape_id', 'treatment' => 'treatment_id'] as $key => $col) {
         if (!empty($filters[$key]) && is_array($filters[$key])) {
             $ids = array_filter(array_map('intval', $filters[$key]));
             if ($key === 'category' && $ids) {

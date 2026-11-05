@@ -420,8 +420,7 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     })();
 
-    /* ---- Filter accordion (Availability / Carat Weight / Shape & Cut / Origin /
-       Treatment / Price) — same measured-height smooth expand/collapse as the
+    /* ---- Filter accordion (Carat Weight / Shape & Cut / Treatment) — same measured-height smooth expand/collapse as the
        category accordion above, just on its own header/panel pair. ---- */
     (function () {
         document.querySelectorAll('.filter-acc-item').forEach(function (item) {
