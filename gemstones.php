@@ -93,21 +93,6 @@ include __DIR__ . '/includes/header.php';
                     <div class="filter-acc-section">
                         <h3 class="filter-acc-heading">Filter:</h3>
 
-                        <div class="filter-acc-item<?= !empty($filters['status']) ? ' is-open' : '' ?>">
-                            <button type="button" class="filter-acc-header" aria-expanded="<?= !empty($filters['status']) ? 'true' : 'false' ?>">
-                                <span>Availability</span>
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
-                            </button>
-                            <div class="filter-acc-panel">
-                                <?php foreach ($statusLabels as $key => $label): ?>
-                                    <label class="filter-check">
-                                        <input type="checkbox" name="status[]" value="<?= e($key) ?>" <?= in_array($key, $filters['status']) ? 'checked' : '' ?>>
-                                        <?= e($label) ?>
-                                    </label>
-                                <?php endforeach; ?>
-                            </div>
-                        </div>
-
                         <div class="filter-acc-item<?= !empty($filters['weight']) ? ' is-open' : '' ?>">
                             <button type="button" class="filter-acc-header" aria-expanded="<?= !empty($filters['weight']) ? 'true' : 'false' ?>">
                                 <span>Carat Weight</span>
