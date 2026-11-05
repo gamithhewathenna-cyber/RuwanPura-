@@ -26,7 +26,7 @@ include __DIR__ . '/includes/header.php';
 
         <div class="account-card" style="max-width:720px;">
             <div class="flash success" style="margin-bottom:20px;">
-                Your order has been received and is currently being processed. We will confirm your final total, including shipping charges, before payment.
+                Your order has been received and is currently being processed. Our team will contact you with the price and shipping charges before payment.
             </div>
 
             <p><strong>Order Number:</strong> <?= e($order['order_number']) ?></p>
@@ -35,28 +35,22 @@ include __DIR__ . '/includes/header.php';
             </p>
 
             <table class="order-items-table">
-                <thead><tr><th>Gemstone</th><th>Details</th><th>Qty</th><th style="text-align:right;">Price</th></tr></thead>
+                <thead><tr><th>Gemstone</th><th>Details</th><th>Qty</th></tr></thead>
                 <tbody>
                 <?php foreach ($items as $it): ?>
                     <tr>
                         <td><?= e($it['product_name']) ?></td>
                         <td><?= e(($it['weight'] !== null ? $it['weight'] . ' ct' : '') . ($it['shape'] ? ' · ' . $it['shape'] : '')) ?></td>
                         <td><?= (int) $it['quantity'] ?></td>
-                        <td style="text-align:right;"><?= format_money($it['line_total']) ?></td>
                     </tr>
                 <?php endforeach; ?>
                 </tbody>
             </table>
 
-            <div class="order-totals-row grand">
-                <span>Gemstone Total</span>
-                <span><?= format_money($order['gemstone_total']) ?></span>
-            </div>
-
             <div class="shipping-note" style="margin-top:18px;">
                 <ul>
-                    <li>The displayed price is for the <strong>gemstone only</strong>. Shipping charges will be calculated separately.</li>
-                    <li>After you place your order, <strong>our team will contact you within a few hours</strong> to confirm the shipping charges and final total.</li>
+                    <li>Our gemstones are priced <strong>on request</strong> — prices are not listed online.</li>
+                    <li>After you place your order, <strong>our team will contact you within a few hours</strong> with the gemstone price and shipping charges.</li>
                     <li>The <strong>final amount, including shipping</strong>, will be confirmed with you before payment.</li>
                 </ul>
             </div>

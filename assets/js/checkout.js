@@ -20,11 +20,6 @@
             RuwanpuraCart.renderList('#cartItems', {
                 removable: false,
                 onChange: function (items) {
-                    var subtotalEl = document.getElementById('cartSubtotal');
-                    if (subtotalEl) {
-                        var total = items.reduce(function (sum, it) { return sum + (it.line_total || 0); }, 0);
-                        subtotalEl.textContent = '$' + total.toFixed(2).replace(/\d(?=(\d{3})+\.)/g, '$&,');
-                    }
                     var input = document.getElementById('cartDataInput');
                     if (input) input.value = JSON.stringify(items.map(function (it) { return { id: it.id, qty: it.qty }; }));
 

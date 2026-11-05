@@ -102,16 +102,12 @@ include __DIR__ . '/includes/header.php';
                 <h2>Order Summary</h2>
                 <div class="shipping-note">
                     <ul>
-                        <li>The displayed price is for the <strong>gemstone only</strong>. Shipping charges will be calculated separately.</li>
-                        <li>After you place your order, <strong>our team will contact you within a few hours</strong> to confirm the shipping charges and final total.</li>
+                        <li>Our gemstones are priced <strong>on request</strong> — prices are not listed online.</li>
+                        <li>After you place your order, <strong>our team will contact you within a few hours</strong> with the gemstone price and shipping charges.</li>
                         <li>The <strong>final amount, including shipping</strong>, will be confirmed with you before payment.</li>
                     </ul>
                 </div>
                 <div class="cart-items" id="cartItems"></div>
-                <div class="cart-subtotal-row" style="margin-top:16px;">
-                    <span>Gemstone Total</span>
-                    <span id="cartSubtotal">$0.00</span>
-                </div>
             </div>
 
             <!-- Account + Details -->

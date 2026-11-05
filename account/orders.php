@@ -38,7 +38,7 @@ include __DIR__ . '/../includes/header.php';
                             <td><?= e($o['order_number']) ?></td>
                             <td><?= e(date('M j, Y', strtotime($o['created_at']))) ?></td>
                             <td><span class="order-status-pill st-<?= e($o['order_status']) ?>"><?= e($statusLabels[$o['order_status']] ?? $o['order_status']) ?></span></td>
-                            <td style="text-align:right;"><?= $o['final_total'] !== null ? format_money($o['final_total']) : format_money($o['gemstone_total']) . ' + shipping' ?></td>
+                            <td style="text-align:right;"><?= $o['final_total'] !== null ? format_money($o['final_total']) : 'Awaiting quote' ?></td>
                             <td><a href="<?= BASE_URL ?>account/order.php?id=<?= (int) $o['id'] ?>" class="btn-outline btn-sm">View</a></td>
                         </tr>
                     <?php endforeach; ?>

@@ -12,7 +12,6 @@ $shapes        = get_shapes();
 $treatments    = get_treatments();
 $origins       = get_origins();
 $weightRanges  = weight_ranges();
-$priceRangeOpts = price_ranges();
 $statusLabels  = product_status_labels();
 $sortOptions   = sort_options();
 $activeFilterCount = active_filter_count($filters);
@@ -164,21 +163,6 @@ include __DIR__ . '/includes/header.php';
                                     <label class="filter-check">
                                         <input type="checkbox" name="treatment[]" value="<?= (int) $t['id'] ?>" <?= in_array($t['id'], $filters['treatment']) ? 'checked' : '' ?>>
                                         <?= e($t['name']) ?>
-                                    </label>
-                                <?php endforeach; ?>
-                            </div>
-                        </div>
-
-                        <div class="filter-acc-item<?= !empty($filters['price']) ? ' is-open' : '' ?>">
-                            <button type="button" class="filter-acc-header" aria-expanded="<?= !empty($filters['price']) ? 'true' : 'false' ?>">
-                                <span>Price</span>
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
-                            </button>
-                            <div class="filter-acc-panel">
-                                <?php foreach ($priceRangeOpts as $key => $r): ?>
-                                    <label class="filter-check">
-                                        <input type="checkbox" name="price[]" value="<?= e($key) ?>" <?= in_array($key, $filters['price']) ? 'checked' : '' ?>>
-                                        <?= e($r['label']) ?>
                                     </label>
                                 <?php endforeach; ?>
                             </div>

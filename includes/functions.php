@@ -329,8 +329,6 @@ function sort_options()
 {
     return [
         'featured'   => 'Featured',
-        'price_asc'  => 'Price: Low to High',
-        'price_desc' => 'Price: High to Low',
         'newest'     => 'Newest Arrivals',
         'name_asc'   => 'Name: A-Z',
     ];
@@ -447,7 +445,6 @@ function product_filters_from_get()
         'treatment' => array_map('intval', $_GET['treatment'] ?? []),
         'origin'    => array_map('intval', $_GET['origin'] ?? []),
         'weight'    => array_values(array_intersect((array) ($_GET['weight'] ?? []), array_keys(weight_ranges()))),
-        'price'     => array_values(array_intersect((array) ($_GET['price'] ?? []), array_keys(price_ranges()))),
         'status'    => array_values(array_intersect((array) ($_GET['status'] ?? []), array_keys(product_status_labels()))),
         'sort'      => array_key_exists($_GET['sort'] ?? '', sort_options()) ? $_GET['sort'] : 'featured',
     ];

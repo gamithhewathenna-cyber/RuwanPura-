@@ -1,8 +1,8 @@
 <?php
 /**
- * AJAX endpoint: given a list of product ids, return server-computed pricing/
- * availability for each. The client (cart.php, checkout.php) never supplies
- * or trusts a price — this endpoint is the single source of truth for display.
+ * AJAX endpoint: given a list of product ids, return server-checked details,
+ * availability and stock for each (cart.php, checkout.php). Prices are on
+ * request only, so none are sent to the browser.
  */
 require_once __DIR__ . '/includes/functions.php';
 
@@ -29,7 +29,6 @@ if ($ids) {
             continue;
         }
         $p = $byId[$id];
-        $pricing = product_pricing($p);
         $images  = get_product_images($id);
         $shapeName = lookup_name('gem_shapes', $p['shape_id']);
 
@@ -47,11 +46,6 @@ if ($ids) {
             'status_label'  => $statusLabels[$p['status']] ?? $p['status'],
             'stock'         => $stock,
             'available'     => $p['is_active'] == 1 && $p['status'] === 'available' && $stock > 0,
-            'price'         => $pricing['original'],
-            'final_price'   => $pricing['final'],
-            'has_discount'  => $pricing['has_discount'],
-            'price_display' => $pricing['original'] !== null ? format_money($pricing['original']) : null,
-            'final_display' => $pricing['final'] !== null ? format_money($pricing['final']) : null,
         ];
     }
 }

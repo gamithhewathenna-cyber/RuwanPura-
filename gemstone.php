@@ -119,23 +119,14 @@ include __DIR__ . '/includes/header.php';
                     </div>
                 <?php endif; ?>
 
-                <?php $pricing = product_pricing($product); if ($pricing['original'] !== null): ?>
-                    <p style="margin-bottom:6px;">
-                        <?php if ($pricing['has_discount']): ?>
-                            <span class="price-was" style="font-size:16px;"><?= format_money($pricing['original']) ?></span>
-                            <span class="price-now" style="font-size:24px;"><?= format_money($pricing['final']) ?></span>
-                        <?php else: ?>
-                            <span class="price-now" style="font-size:24px;"><?= format_money($pricing['final']) ?></span>
-                        <?php endif; ?>
-                    </p>
-                    <div class="shipping-note">
-                        <ul>
-                            <li>The displayed price is for the <strong>gemstone only</strong>. Shipping charges will be calculated separately.</li>
-                            <li>After you place your order, <strong>our team will contact you within a few hours</strong> to confirm the shipping charges and final total.</li>
-                            <li>The <strong>final amount, including shipping</strong>, will be confirmed with you before payment.</li>
-                        </ul>
-                    </div>
-                <?php endif; ?>
+                <p style="margin-bottom:6px;"><span class="price-now" style="font-size:24px;">Price on Request</span></p>
+                <div class="shipping-note">
+                    <ul>
+                        <li>Our gemstones are priced <strong>on request</strong> — prices are not listed online.</li>
+                        <li>After you place your order, <strong>our team will contact you within a few hours</strong> with the gemstone price and shipping charges.</li>
+                        <li>The <strong>final amount, including shipping</strong>, will be confirmed with you before payment.</li>
+                    </ul>
+                </div>
 
                 <?php
                     $stock   = (int) ($product['quantity'] ?? 1);
@@ -150,7 +141,7 @@ include __DIR__ . '/includes/header.php';
                 <?php endif; ?>
 
                 <div style="display:flex;gap:12px;flex-wrap:wrap;">
-                    <button type="button" class="btn-dark add-to-cart-btn" style="<?= !$inStock ? 'flex:1;' : 'width:100%;' ?>"
+                    <button type="button" class="btn-dark add-to-cart-btn" style="flex:1;"
                         data-id="<?= (int) $product['id'] ?>"
                         data-name="<?= e($product['name']) ?>"
                         data-weight="<?= e($product['weight']) ?>"
@@ -161,9 +152,7 @@ include __DIR__ . '/includes/header.php';
                         <?= !$inStock ? 'disabled' : '' ?>>
                         <?= $inStock ? 'Add to Cart' : ($stock <= 0 ? 'Out of Stock' : e($statusLabels[$product['status']])) ?>
                     </button>
-                    <?php if (!$inStock): ?>
-                        <a href="<?= BASE_URL ?>contact.php?product=<?= urlencode($product['name']) ?>" class="btn-outline" style="flex:1;text-align:center;">Enquire About This Gem</a>
-                    <?php endif; ?>
+                    <a href="<?= BASE_URL ?>contact.php?product=<?= urlencode($product['name']) ?>" class="btn-outline" style="flex:1;text-align:center;">Enquire About Price</a>
                 </div>
             </div>
         </div>

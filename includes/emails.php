@@ -20,14 +20,17 @@ function bank_transfer_instructions_text()
     return implode("\n", $lines);
 }
 
-function order_items_summary_text($items)
+/* $withPrices = false for customer emails sent before the team has quoted (prices are on request) */
+function order_items_summary_text($items, $withPrices = true)
 {
     $lines = [];
     foreach ($items as $it) {
         $meta = [];
         if ($it['weight'] !== null) $meta[] = $it['weight'] . ' ct';
         if ($it['shape']) $meta[] = $it['shape'];
-        $lines[] = '- ' . $it['product_name'] . ($meta ? ' (' . implode(', ', $meta) . ')' : '') . ' — ' . format_money($it['line_total']);
+        if ((int) $it['quantity'] > 1) $meta[] = 'Qty ' . (int) $it['quantity'];
+        $lines[] = '- ' . $it['product_name'] . ($meta ? ' (' . implode(', ', $meta) . ')' : '')
+                 . ($withPrices ? ' — ' . format_money($it['line_total']) : '');
     }
     return implode("\n", $lines);
 }
@@ -39,12 +42,11 @@ function send_order_placed_email($order, $items)
     $from       = $adminEmail ?: ('no-reply@' . ($_SERVER['HTTP_HOST'] ?? 'localhost'));
 
     $body = "Dear {$order['customer_name']},\n\n"
-          . "Your order has been received and is currently being processed. We will confirm your final total, including shipping charges, before payment.\n\n"
+          . "Your order has been received and is currently being processed. Our team will contact you with the price and shipping charges before payment.\n\n"
           . "Order Number: {$order['order_number']}\n\n"
-          . "Items:\n" . order_items_summary_text($items) . "\n\n"
-          . "Gemstone Total: " . format_money($order['gemstone_total']) . "\n\n"
-          . "- The displayed price is for the gemstone only. Shipping charges will be calculated separately.\n"
-          . "- After you place your order, our team will contact you within a few hours to confirm the shipping charges and final total.\n"
+          . "Items:\n" . order_items_summary_text($items, false) . "\n\n"
+          . "- Our gemstones are priced on request — prices are not listed online.\n"
+          . "- Our team will contact you within a few hours with the gemstone price and shipping charges.\n"
           . "- The final amount, including shipping, will be confirmed with you before payment.\n\n"
           . "Best regards,\n$siteName";
 

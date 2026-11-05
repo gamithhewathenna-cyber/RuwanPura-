@@ -1,5 +1,5 @@
 /* =====================================================================
-   Ruwanpura Gems - Cart (localStorage ids + quantities, server-priced)
+   Ruwanpura Gems - Cart (localStorage ids + quantities, server-checked stock)
    ===================================================================== */
 (function () {
     var STORAGE_KEY = 'ruwanpura_cart';
@@ -73,8 +73,8 @@
         updateBadge();
     }
 
-    /* Fetch server-computed pricing/availability/stock for the given product ids.
-       Price is never trusted from localStorage — this is the single source of truth. */
+    /* Fetch server-checked availability/stock for the given product ids
+       (prices are on request only and are never sent to the browser). */
     function fetchPricing(ids, cb) {
         if (!ids.length) { cb([]); return; }
         fetch('cart-data.php', {
@@ -113,7 +113,6 @@
                 var stock = it.stock > 0 ? it.stock : 1;
                 if (qty > stock) { qty = stock; clampedAny = true; }
                 it.qty = qty;
-                it.line_total = (it.final_price || 0) * qty;
                 stillGood.push(it);
             });
             if (removedAny || clampedAny) {
@@ -126,15 +125,9 @@
             stillGood.forEach(function (item) {
                 var row = document.createElement('div');
                 row.className = 'cart-item';
-                var priceHtml = '';
-                if (item.has_discount) {
-                    priceHtml = '<span class="price-was">' + item.price_display + '</span> <span class="price-now">' + item.final_display + '</span>';
-                } else if (item.final_display) {
-                    priceHtml = '<span class="price-now">' + item.final_display + '</span>';
-                }
                 row.innerHTML =
                     '<div class="cart-item-img">' + (item.image ? '<img src="' + item.image + '" alt="">' : '') + '</div>' +
-                    '<div class="cart-item-info"><h4></h4><p class="cart-item-meta"></p><p class="cart-item-price">' + priceHtml + '</p></div>' +
+                    '<div class="cart-item-info"><h4></h4><p class="cart-item-meta"></p><p class="cart-item-price"><span class="price-now">Price on Request</span></p></div>' +
                     (options.removable ? '<button type="button" class="cart-item-remove" aria-label="Remove">&times;</button>' : '');
                 row.querySelector('h4').textContent = item.name || 'Gemstone';
                 var meta = [];
@@ -241,11 +234,6 @@
             renderList('#cartItems', {
                 removable: true,
                 onChange: function (items) {
-                    var subtotalEl = document.getElementById('cartSubtotal');
-                    if (subtotalEl) {
-                        var total = items.reduce(function (sum, it) { return sum + (it.line_total || 0); }, 0);
-                        subtotalEl.textContent = '$' + total.toFixed(2).replace(/\d(?=(\d{3})+\.)/g, '$&,');
-                    }
                     if (!items.length) {
                         if (empty) empty.style.display = 'block';
                         if (wrap) wrap.style.display = 'none';
