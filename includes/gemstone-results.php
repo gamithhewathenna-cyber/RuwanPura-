@@ -12,6 +12,7 @@ $end   = min($result['total'], $result['page'] * $result['per_page']);
     <span class="catalogue-count">
         <?php if ($result['total'] > 0): ?>
             Showing <?= (int) $start ?> – <?= (int) $end ?> of <?= (int) $result['total'] ?> gemstone<?= $result['total'] == 1 ? '' : 's' ?>
+            <?php if (!empty($filters['q'])): ?> for “<?= e($filters['q']) ?>”<?php endif; ?>
         <?php else: ?>
             No gemstones found
         <?php endif; ?>
@@ -91,5 +92,9 @@ $end   = min($result['total'], $result['page'] * $result['per_page']);
         </div>
     <?php endif; ?>
 <?php else: ?>
-    <p class="catalogue-empty">No gemstones match your filters. Try clearing some filters.</p>
+    <?php if (!empty($filters['q'])): ?>
+        <p class="catalogue-empty">No gemstones match “<?= e($filters['q']) ?>”. Try fewer words (e.g. “5mm sapphire”) or clear some filters.</p>
+    <?php else: ?>
+        <p class="catalogue-empty">No gemstones match your filters. Try clearing some filters.</p>
+    <?php endif; ?>
 <?php endif; ?>

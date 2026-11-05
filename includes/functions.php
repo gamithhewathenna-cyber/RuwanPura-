@@ -420,6 +420,7 @@ function product_filters_from_get()
         'treatment' => array_map('intval', $_GET['treatment'] ?? []),
         'weight'    => array_values(array_intersect((array) ($_GET['weight'] ?? []), array_keys(weight_ranges()))),
         'sort'      => array_key_exists($_GET['sort'] ?? '', sort_options()) ? $_GET['sort'] : 'featured',
+        'q'         => substr(trim((string) ($_GET['q'] ?? '')), 0, 100),
     ];
 }
 
@@ -428,7 +429,7 @@ function product_filters_from_get()
 function active_filter_count($filters)
 {
     $countable = $filters;
-    unset($countable['sort']);
+    unset($countable['sort'], $countable['q']);
     return array_sum(array_map('count', $countable));
 }
 
@@ -484,9 +485,17 @@ function get_products($filters = [], $page = 1, $perPage = 12)
         if ($clauses) $where[] = '(' . implode(' OR ', $clauses) . ')';
     }
 
+    // Descriptive keyword search ("5mm round blue sapphire")
+    $search = !empty($filters['q']) ? gem_search_sql($filters['q']) : null;
+    if ($search) {
+        $where[] = $search['where'];
+        $params  = array_merge($params, $search['params']);
+    }
+    $joins = $search ? gem_search_joins() : '';
+
     $whereSql = implode(' AND ', $where);
 
-    $countStmt = db()->prepare("SELECT COUNT(*) FROM products p WHERE $whereSql");
+    $countStmt = db()->prepare("SELECT COUNT(*) FROM products p $joins WHERE $whereSql");
     $countStmt->execute($params);
     $total = (int) $countStmt->fetchColumn();
 
@@ -494,20 +503,26 @@ function get_products($filters = [], $page = 1, $perPage = 12)
     $page    = max(1, (int) $page);
     $offset  = ($page - 1) * $perPage;
 
+    $orderParams = [];
     switch ($filters['sort'] ?? 'featured') {
         case 'newest':     $orderBy = 'p.created_at DESC, p.id DESC'; break;
         case 'name_asc':   $orderBy = 'p.name ASC'; break;
-        default:           $orderBy = 'p.sort_order, p.id DESC'; // featured
+        default:           // featured — with a search, best matches come first
+            $orderBy = 'p.sort_order, p.id DESC';
+            if ($search) {
+                $orderBy     = $search['score'] . ' DESC, ' . $orderBy;
+                $orderParams = $search['score_params'];
+            }
     }
 
     $sql = "SELECT p.*,
                    (SELECT image FROM product_images WHERE product_id = p.id ORDER BY is_primary DESC, sort_order, id LIMIT 1) AS thumb
-            FROM products p
+            FROM products p $joins
             WHERE $whereSql
             ORDER BY $orderBy
             LIMIT $perPage OFFSET $offset";
     $stmt = db()->prepare($sql);
-    $stmt->execute($params);
+    $stmt->execute(array_merge($params, $orderParams));
 
     return [
         'items'    => $stmt->fetchAll(),
@@ -573,24 +588,148 @@ function get_related_products($product, $limit = 4)
 /* Search-as-you-type: name contains the query, "starts with" matches ranked first */
 function search_products($query, $limit = 8)
 {
-    $query = trim((string) $query);
-    if ($query === '') return [];
+    $search = gem_search_sql($query);
+    if (!$search) return [];
     $limit = max(1, (int) $limit);
 
     try {
         $stmt = db()->prepare("
-            SELECT p.name, p.slug,
+            SELECT p.name, p.slug, p.weight, p.dimensions, s.name AS shape_name,
                    (SELECT image FROM product_images WHERE product_id = p.id ORDER BY is_primary DESC, sort_order, id LIMIT 1) AS thumb
-            FROM products p
-            WHERE p.is_active = 1 AND p.name LIKE ?
-            ORDER BY (p.name LIKE ?) DESC, p.name ASC
+            FROM products p " . gem_search_joins() . "
+            WHERE p.is_active = 1 AND " . $search['where'] . "
+            ORDER BY " . $search['score'] . " DESC, p.name ASC
             LIMIT $limit
         ");
-        $stmt->execute(['%' . $query . '%', $query . '%']);
+        $stmt->execute(array_merge($search['params'], $search['score_params']));
         return $stmt->fetchAll();
     } catch (PDOException $e) {
         return [];
     }
+}
+
+/* ------------------------------------------------------------------ */
+/*  Descriptive gemstone search ("5mm round blue sapphire")            */
+/* ------------------------------------------------------------------ */
+
+/* Words that carry no meaning in a gemstone search and would only narrow results */
+function gem_search_stopwords()
+{
+    return ['a', 'an', 'and', 'the', 'of', 'in', 'with', 'for', 'to', 'or', 'by', 'mm', 'ct', 'cts', 'carat', 'carats',
+            'gem', 'gems', 'gemstone', 'gemstones', 'stone', 'stones', 'natural', 'cut', 'shape', 'shaped', 'size', 'sized'];
+}
+
+/* Split a free-text query into measurements (mm), carat weights, bare numbers
+   (could be either) and descriptive words. E.g. "5mm round blue sapphires 1.2ct"
+   -> sizes [5], carats [1.2], words [round, blue, sapphire]. */
+function parse_gem_search($query)
+{
+    $q = strtolower(trim((string) $query));
+    $q = str_replace(['×', '*'], 'x', $q);
+    $out = ['sizes' => [], 'carats' => [], 'numbers' => [], 'words' => []];
+    $num = '(\d+(?:\.\d+)?)';
+    $start = '(?<![a-z0-9.])'; // a number must stand alone — not part of a lot number like "PSANEC502"
+
+    // Measurement sets like "6x4", "6 x 4 mm", "7x5x3mm" -> every number is a size
+    $q = preg_replace_callback("/$start$num\s*x\s*$num(?:\s*x\s*$num)?\s*(?:mm)?/", function ($m) use (&$out) {
+        foreach (array_slice($m, 1) as $n) if ($n !== '') $out['sizes'][] = (float) $n;
+        return ' ';
+    }, $q);
+    // Single measurements: "5mm", "5 mm"
+    $q = preg_replace_callback("/$start$num\s*mm\b/", function ($m) use (&$out) {
+        $out['sizes'][] = (float) $m[1];
+        return ' ';
+    }, $q);
+    // Carat weights: "2ct", "2 cts", "1.5 carat"
+    $q = preg_replace_callback("/$start$num\s*(?:ct|cts|carat|carats)\b/", function ($m) use (&$out) {
+        $out['carats'][] = (float) $m[1];
+        return ' ';
+    }, $q);
+    // Any remaining bare numbers ("5 round sapphire") could be a size or a weight
+    $q = preg_replace_callback("/$start$num(?![a-z0-9])/", function ($m) use (&$out) {
+        $out['numbers'][] = (float) $m[1];
+        return ' ';
+    }, $q);
+
+    $stop = gem_search_stopwords();
+    foreach (preg_split('/[^a-z0-9]+/', $q, -1, PREG_SPLIT_NO_EMPTY) ?: [] as $w) {
+        if (in_array($w, $stop, true) || strlen($w) < 2) continue;
+        // Simple plural -> singular so "sapphires" also matches "Sapphire"
+        if (strlen($w) > 4 && substr($w, -1) === 's' && substr($w, -2) !== 'ss') {
+            $w = substr($w, 0, -1);
+        }
+        $out['words'][] = $w;
+    }
+    $out['words'] = array_values(array_unique($out['words']));
+    return $out;
+}
+
+/* MySQL REGEXP that finds a number inside the free-text dimensions column
+   ("5.0 x 5.0", "6 x 4 mm") without false hits like 5 -> 5.5 or 15 */
+function gem_dimension_regexp($n)
+{
+    $parts = explode('.', rtrim(rtrim(number_format($n, 3, '.', ''), '0'), '.'));
+    $numPattern = $parts[0] . (isset($parts[1]) ? '\\.' . $parts[1] . '0*' : '(\\.0+)?');
+    return '(^|[^0-9.])0*' . $numPattern . '([^.0-9]|$)';
+}
+
+/* LEFT JOINs that make category / shape / treatment / origin names searchable */
+function gem_search_joins()
+{
+    return "LEFT JOIN gem_categories sc  ON sc.id = p.category_id
+            LEFT JOIN gem_categories spc ON spc.id = sc.parent_id
+            LEFT JOIN gem_shapes s       ON s.id = p.shape_id
+            LEFT JOIN gem_treatments st  ON st.id = p.treatment_id
+            LEFT JOIN gem_origins so     ON so.id = p.origin_id";
+}
+
+/* Build the WHERE fragment + relevance score for a descriptive search.
+   Every word / size / weight must match (AND); a word may match any field.
+   Returns null for an empty query. Requires gem_search_joins() in the FROM. */
+function gem_search_sql($query)
+{
+    $parsed = parse_gem_search($query);
+    if (!$parsed['words'] && !$parsed['sizes'] && !$parsed['carats'] && !$parsed['numbers']) return null;
+
+    $where = [];
+    $params = [];
+    $score = ['0'];
+    $scoreParams = [];
+
+    $fields = ['p.name', 'p.description', 'p.sku', 'sc.name', 'spc.name', 's.name', 'st.name', 'so.name', 'p.certificate_lab'];
+    foreach ($parsed['words'] as $w) {
+        $like = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $w) . '%';
+        $ors = [];
+        foreach ($fields as $f) {
+            $ors[] = "$f LIKE ?";
+            $params[] = $like;
+        }
+        $where[] = '(' . implode(' OR ', $ors) . ')';
+        // Rank: name hits highest, then category/shape, then everything else just qualifies
+        $score[] = '(p.name LIKE ?) * 3 + COALESCE(sc.name LIKE ? OR spc.name LIKE ?, 0) * 2 + COALESCE(s.name LIKE ?, 0) * 2';
+        array_push($scoreParams, $like, $like, $like, $like);
+    }
+
+    foreach ($parsed['sizes'] as $n) {
+        $where[] = 'p.dimensions REGEXP ?';
+        $params[] = gem_dimension_regexp($n);
+    }
+    // Carat weights match within ±10% ("2ct" finds 1.80 – 2.20 ct)
+    foreach ($parsed['carats'] as $n) {
+        $where[] = 'p.weight BETWEEN ? AND ?';
+        array_push($params, round($n * 0.9, 2), round($n * 1.1, 2));
+    }
+    foreach ($parsed['numbers'] as $n) {
+        $where[] = '(p.dimensions REGEXP ? OR p.weight BETWEEN ? AND ?)';
+        array_push($params, gem_dimension_regexp($n), round($n * 0.9, 2), round($n * 1.1, 2));
+    }
+
+    return [
+        'where'        => implode(' AND ', $where),
+        'params'       => $params,
+        'score'        => '(' . implode(' + ', $score) . ')',
+        'score_params' => $scoreParams,
+    ];
 }
 
 /* ------------------------------------------------------------------ */

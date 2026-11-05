@@ -125,17 +125,48 @@ document.addEventListener('DOMContentLoaded', function () {
                         thumb.appendChild(img);
                     }
 
+                    var text = document.createElement('span');
+                    text.className = 'search-result-text';
                     var name = document.createElement('span');
                     name.className = 'search-result-name';
                     name.textContent = item.name;
+                    text.appendChild(name);
+                    if (item.meta) {
+                        var meta = document.createElement('span');
+                        meta.className = 'search-result-meta';
+                        meta.textContent = item.meta;
+                        text.appendChild(meta);
+                    }
 
                     a.appendChild(thumb);
-                    a.appendChild(name);
+                    a.appendChild(text);
                     panel.appendChild(a);
                 });
+
+                // Show every match in the main catalogue grid (with any active filters)
+                var all = document.createElement('button');
+                all.type = 'button';
+                all.className = 'search-see-all';
+                all.textContent = 'See all results for “' + input.value.trim() + '”';
+                all.addEventListener('click', submitSearch);
+                panel.appendChild(all);
             }
             panel.classList.add('open');
         }
+
+        /* The input belongs to #filterForm (form="filterForm"), so submitting that
+           form runs the catalogue's AJAX results update with ?q= included. */
+        function submitSearch() {
+            requestSeq++;
+            clearTimeout(debounceTimer);
+            closePanel();
+            var form = document.getElementById('filterForm');
+            if (form && form.requestSubmit) form.requestSubmit();
+            else if (form) form.dispatchEvent(new Event('submit', { cancelable: true }));
+        }
+        input.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter') { e.preventDefault(); submitSearch(); }
+        });
 
         function runSearch(query) {
             var seq = ++requestSeq;
@@ -162,6 +193,8 @@ document.addEventListener('DOMContentLoaded', function () {
             if (query.length === 0) {
                 requestSeq++; // invalidate any in-flight request
                 closePanel();
+                // Search box cleared after a search was applied — show the full catalogue again
+                if (new URLSearchParams(window.location.search).get('q')) submitSearch();
                 return;
             }
             debounceTimer = setTimeout(function () { runSearch(query); }, 250);
@@ -317,6 +350,8 @@ document.addEventListener('DOMContentLoaded', function () {
             link.addEventListener('click', function (e) {
                 e.preventDefault();
                 form.querySelectorAll('input[type="checkbox"]').forEach(function (cb) { cb.checked = false; });
+                var searchInput = document.getElementById('gemSearchInput');
+                if (searchInput) searchInput.value = '';
                 var catInput = document.getElementById('categoryFilterInput');
                 if (catInput) catInput.value = '';
                 form.querySelectorAll('.cat-accordion-select.is-active, .subcat-select.is-active').forEach(function (btn) {

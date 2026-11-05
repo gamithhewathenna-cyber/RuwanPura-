@@ -10,12 +10,19 @@ if (setting('maintenance_mode') === '1' && empty($_SESSION['admin_id'])) {
     exit;
 }
 
-$q = trim($_GET['q'] ?? '');
+$q = substr(trim((string) ($_GET['q'] ?? '')), 0, 100);
 $rows = search_products($q, 8);
 
 $results = array_map(function ($r) {
+    // Short spec line so size-based searches ("5mm round") show why a stone matched
+    $meta = [];
+    if ($r['weight'] !== null) $meta[] = $r['weight'] . ' ct';
+    if (!empty($r['dimensions'])) $meta[] = preg_replace('/\s*mm\s*$/i', '', $r['dimensions']) . ' mm';
+    if (!empty($r['shape_name'])) $meta[] = $r['shape_name'];
+
     return [
         'name'  => $r['name'],
+        'meta'  => implode(' · ', $meta),
         'thumb' => $r['thumb'] ? UPLOAD_URL . $r['thumb'] : '',
         'url'   => BASE_URL . 'gemstone.php?slug=' . urlencode($r['slug']),
     ];

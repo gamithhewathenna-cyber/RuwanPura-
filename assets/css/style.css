@@ -1183,6 +1183,15 @@ a.announcement-card:hover { color: var(--gold); }
 }
 .search-result-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .search-result-name { font-size: 14px; color: var(--ink); font-weight: 500; }
+.search-result-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.search-result-meta { font-size: 12px; color: var(--muted); }
+.search-see-all {
+    display: block; width: 100%; padding: 12px 14px; border: none; border-top: 1px solid var(--line);
+    background: #faf7f2; color: var(--gold); font: 500 13.5px var(--sans); text-align: center; cursor: pointer;
+}
+.search-see-all:hover { background: #f3ede3; color: var(--ink); }
+.catalogue-search input[type="search"] { -webkit-appearance: none; appearance: none; }
+.catalogue-search input[type="search"]::-webkit-search-decoration { -webkit-appearance: none; }
 .search-empty { padding: 18px 14px; text-align: center; color: var(--muted); font-size: 14px; }
 
 .catalogue-layout { display: grid; grid-template-columns: 300px 1fr; gap: 50px; align-items: start; }
