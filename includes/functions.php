@@ -241,6 +241,10 @@ function get_categories($activeOnly = true)
 function get_categories_tree($activeOnly = true)
 {
     $all = get_categories($activeOnly);
+    // A-Z by name (case-insensitive, natural so "Layouts 2" comes before "Layouts 10")
+    usort($all, function ($a, $b) {
+        return strnatcasecmp($a['name'], $b['name']);
+    });
     $byParent = [];
     foreach ($all as $c) {
         $byParent[(int) ($c['parent_id'] ?? 0)][] = $c;
