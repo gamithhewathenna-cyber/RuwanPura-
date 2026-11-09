@@ -256,7 +256,6 @@ a.announcement-card:hover { color: var(--gold); }
    in-flow (position is unchanged from .site-header above); the hero section
    itself pulls up underneath it with a matching negative margin, so this
    works whether or not an announcement bar is also present above it. */
-.logo-white { display: none; }
 .site-header--transparent {
     background: transparent;
     border-bottom: none;
@@ -275,8 +274,27 @@ a.announcement-card:hover { color: var(--gold); }
 .site-header--transparent:not(.is-scrolled) .nav a.nav-link.active {
     color: var(--gold);
 }
-.site-header--transparent:not(.is-scrolled) .logo-default { display: none; }
-.site-header--transparent:not(.is-scrolled) .logo-white { display: block; }
+/* Over the hero video the logo sits in a white rounded "tab" that hangs from the
+   top edge of the header and drops in on load, so it stays readable on any frame. */
+.site-header--transparent .nav-logo {
+    align-self: flex-start;
+    display: block;
+    background: #fff;
+    padding: 14px 24px 12px;
+    border-radius: 0 0 18px 18px;
+    box-shadow: 0 10px 28px rgba(0,0,0,.18);
+    transition: box-shadow .3s ease;
+    animation: logoTabDrop .8s cubic-bezier(.22,1,.36,1) both;
+}
+.site-header--transparent .nav-logo img { display: block; }
+.site-header--transparent.is-scrolled .nav-logo { box-shadow: none; }
+@keyframes logoTabDrop {
+    from { transform: translateY(-110%); }
+    to   { transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .site-header--transparent .nav-logo { animation: none; }
+}
 /* The mobile dropdown panel always has its own white background regardless
    of the header state above it, so its links must stay dark to stay readable. */
 .site-header--transparent:not(.is-scrolled) .nav-menu.open a.nav-link,
@@ -1663,6 +1681,7 @@ body.drawer-open { overflow: hidden; }
     /* Shrink logo + header bar a little so the row has room to breathe on phones/tablets */
     .nav { height: 88px; }
     .nav-logo img { height: 60px; }
+    .site-header--transparent .nav-logo { padding: 10px 16px 9px; border-radius: 0 0 14px 14px; }
 
     .nav-left { justify-content: flex-start; padding: 0; }
     .nav-menu {

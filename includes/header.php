@@ -95,10 +95,6 @@ $isHomePage = rtrim($_SERVER['PHP_SELF'], '/') === rtrim(BASE_URL, '/') . '/inde
             <a class="nav-logo" href="<?= BASE_URL ?>index.php">
                 <img class="logo-default" src="<?= logo_url() ?>" alt="<?= e(setting('site_name')) ?>"
                      onerror="this.style.display='none'">
-                <?php if ($isHomePage): ?>
-                    <img class="logo-white" src="<?= logo_white_url() ?>" alt="<?= e(setting('site_name')) ?>"
-                         onerror="this.style.display='none'">
-                <?php endif; ?>
             </a>
 
             <div class="nav-right">
