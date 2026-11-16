@@ -1942,3 +1942,17 @@ body.drawer-open { overflow: hidden; }
 @media (max-width: 420px) {
     .catalogue .product-grid { grid-template-columns: 1fr; gap: 16px; }
 }
+
+/* Small phones (iPhone SE/13/14/15 widths): logo + 5 icons + menu button were
+   ~10–20px wider than the screen, so the menu button got clipped on the right.
+   Tighten the header spacing and let the logo give up width before anything else. */
+@media (max-width: 480px) {
+    .site-header .container { padding: 0 16px; }
+    .nav { gap: 10px; }
+    .nav-logo { flex: 0 1 auto; min-width: 0; }
+    .nav-logo img { height: 52px; max-width: 100%; object-fit: contain; object-position: left center; }
+    .site-header--transparent .nav-logo { padding: 8px 12px 7px; }
+    .nav-right { flex: 0 0 auto; gap: 10px; }
+    .nav-icons { gap: 10px; }
+    .menu-toggle { margin: -8px -6px -8px -8px; } /* keep the tap area inside the screen edge */
+}
