@@ -562,6 +562,7 @@ INSERT INTO `content_blocks` (`block_key`,`block_value`,`block_group`,`block_lab
 ('footer_phone2','+1 (646) 285-7168','footer','Footer Phone 2','text',5),
 ('footer_facebook','#','footer','Facebook Link','link',6),
 ('footer_instagram','#','footer','Instagram Link','link',7),
+('footer_tiktok','https://www.tiktok.com/@ruwanpuragems','footer','TikTok Link','link',8),
 ('footer_copyright','Ruwanpura Gems @2026, All Right reserved by Creativelements','footer','Footer Copyright','text',10),
 -- About: Hero band
 ('about_hero_eyebrow','EST. 1985','about_hero','Hero Eyebrow','text',1),

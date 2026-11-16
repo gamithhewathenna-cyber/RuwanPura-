@@ -1,7 +1,13 @@
 -- =====================================================================
--- Migration: Remove TikTok and Twitter links from the footer
+-- Migration: Footer social links — remove Twitter, set the TikTok link
 -- Run this once against the live database (phpMyAdmin > SQL tab).
--- Removes the two fields from Admin > Footer (the website no longer shows them).
+-- Safe to run more than once.
 -- =====================================================================
 
-DELETE FROM `content_blocks` WHERE `block_key` IN ('footer_tiktok', 'footer_twitter');
+-- Twitter is no longer shown in the footer
+DELETE FROM `content_blocks` WHERE `block_key` = 'footer_twitter';
+
+-- TikTok: create the field if it was removed, otherwise just update its link
+INSERT INTO `content_blocks` (`block_key`, `block_value`, `block_group`, `block_label`, `block_type`, `sort_order`)
+VALUES ('footer_tiktok', 'https://www.tiktok.com/@ruwanpuragems', 'footer', 'TikTok Link', 'link', 8)
+ON DUPLICATE KEY UPDATE `block_value` = VALUES(`block_value`), `block_label` = VALUES(`block_label`);

@@ -64,6 +64,10 @@
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>
                         <a href="<?= e(c('footer_instagram')) ?>" target="_blank" rel="noopener">Instagram</a>
                     </li>
+                    <li>
+                        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 3c.3 2.3 1.7 3.9 4 4v3c-1.4 0-2.8-.4-4-1.1V15a6 6 0 1 1-6-6c.3 0 .7 0 1 .1v3.2A2.8 2.8 0 1 0 13 15V3z"/></svg>
+                        <a href="<?= e(c('footer_tiktok', 'https://www.tiktok.com/@ruwanpuragems')) ?>" target="_blank" rel="noopener">TikTok</a>
+                    </li>
                 </ul>
             </div>
         </div>
