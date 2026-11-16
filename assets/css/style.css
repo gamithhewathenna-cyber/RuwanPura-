@@ -1695,14 +1695,19 @@ body.drawer-open { overflow: hidden; }
         border-bottom: 1px solid #eee;
         box-shadow: 0 20px 30px rgba(0,0,0,.08);
         transform: translateY(-140%);
-        transition: transform .35s;
+        /* Also hide it outright while closed — the off-screen translate alone can leave
+           its last link ("Contact us") peeking above the header when iOS/Android
+           collapse the address bar or rubber-band the page while scrolling. The
+           visibility change waits for the slide-up to finish before hiding. */
+        visibility: hidden;
+        transition: transform .35s, visibility 0s linear .35s;
         z-index: 90;
         max-height: calc(100vh - 88px);
         max-height: calc(100dvh - 88px); /* accounts for iOS Safari's collapsing address bar */
         overflow-y: auto;
         -webkit-overflow-scrolling: touch;
     }
-    .nav-menu.open { transform: translateY(0); }
+    .nav-menu.open { transform: translateY(0); visibility: visible; transition: transform .35s, visibility 0s; }
     .nav a.nav-link.nav-link-mobile-only { display: inline-flex; } /* mirror links live only in the dropdown on mobile */
     .menu-toggle { display: inline-flex; padding: 8px; margin: -8px; } /* bigger tap target, same visual icon size */
     .nav { justify-content: space-between; }
