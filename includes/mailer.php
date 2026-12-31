@@ -88,7 +88,19 @@ function send_mail($to, $subject, $body, array $opts = [])
         return false;
     }
 
-    $cfg     = mail_settings();
+    $cfg = mail_settings();
+
+    // Mail servers (cPanel/Exim) refuse a From address on another domain than the
+    // mailbox logging in (e.g. a gmail.com From). Send from the mailbox itself
+    // and keep the other address as Reply-To so replies still reach it.
+    if ($cfg['host'] !== '' && filter_var($cfg['user'], FILTER_VALIDATE_EMAIL)) {
+        $userDom = strtolower(substr(strrchr($cfg['user'], '@'), 1));
+        $fromDom = strtolower(substr(strrchr($cfg['from_email'], '@'), 1));
+        if ($fromDom !== $userDom) {
+            if (empty($opts['reply_to'])) $opts['reply_to'] = $cfg['from_email'];
+            $cfg['from_email'] = $cfg['user'];
+        }
+    }
     $fromDom = substr(strrchr($cfg['from_email'], '@'), 1) ?: 'localhost';
 
     $headers = [
