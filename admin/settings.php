@@ -5,8 +5,34 @@ require_admin();
 require_once __DIR__ . '/form-helpers.php';
 require_role('settings');
 
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'test_email') {
+    if (verify_csrf()) {
+        require_once __DIR__ . '/../includes/mailer.php';
+        $testTo = trim($_POST['test_to'] ?? '') ?: ($_SESSION['admin_email'] ?? '');
+        $ok = send_mail($testTo, 'Test email — ' . setting('site_name', 'Ruwanpura Gems'),
+            "This is a test email from your website.\n\nIf you are reading this, email sending works — password resets, order emails and contact form messages will be delivered.");
+        set_flash($ok ? 'success' : 'error', $ok
+            ? "Test email sent to $testTo. Check the inbox (and the spam folder)."
+            : 'Test email failed: ' . mail_last_error());
+    }
+    header('Location: ' . $_SERVER['PHP_SELF'] . '#email-sending');
+    exit;
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (verify_csrf()) {
+        // Email sending (SMTP) — the password is only replaced when a new one is typed
+        update_setting('smtp_host', trim($_POST['smtp_host'] ?? ''));
+        update_setting('smtp_port', (string) (int) ($_POST['smtp_port'] ?? 465));
+        update_setting('smtp_secure', in_array($_POST['smtp_secure'] ?? '', ['ssl', 'tls', 'none'], true) ? $_POST['smtp_secure'] : 'ssl');
+        update_setting('smtp_user', trim($_POST['smtp_user'] ?? ''));
+        if (($_POST['smtp_pass'] ?? '') !== '') {
+            update_setting('smtp_pass', $_POST['smtp_pass']);
+        }
+        $fromEmail = trim($_POST['mail_from_email'] ?? '');
+        update_setting('mail_from_email', filter_var($fromEmail, FILTER_VALIDATE_EMAIL) ? $fromEmail : '');
+        update_setting('mail_from_name', trim($_POST['mail_from_name'] ?? ''));
+
         // Site name
         update_setting('site_name', trim($_POST['site_name'] ?? 'Ruwanpura Gems'));
 
@@ -134,6 +160,48 @@ require_once __DIR__ . '/layout-top.php';
         </div>
     </div>
 
+    <div class="card" id="email-sending">
+        <h2>Email Sending (SMTP)</h2>
+        <p class="card-sub">
+            Used for password resets, order emails and contact form messages. Create a mailbox in
+            cPanel → <strong>Email Accounts</strong> (e.g. <code>no-reply@ruwanpuragems.com</code>) and enter its details here.
+            Leave the host empty to use the server's basic mail function instead (often lands in spam).
+        </p>
+
+        <div class="form-group">
+            <label>SMTP Host <span class="hint">(cPanel: usually mail.yourdomain.com)</span></label>
+            <input type="text" name="smtp_host" class="form-control" value="<?= e(setting('smtp_host')) ?>" placeholder="mail.ruwanpuragems.com">
+        </div>
+        <div class="form-group">
+            <label>Encryption &amp; Port</label>
+            <div style="display:flex;gap:10px;">
+                <select name="smtp_secure" class="form-control" style="flex:1;">
+                    <?php foreach (['ssl' => 'SSL (port 465) — recommended', 'tls' => 'STARTTLS (port 587)', 'none' => 'None (not recommended)'] as $val => $lbl): ?>
+                        <option value="<?= $val ?>" <?= setting('smtp_secure', 'ssl') === $val ? 'selected' : '' ?>><?= $lbl ?></option>
+                    <?php endforeach; ?>
+                </select>
+                <input type="number" name="smtp_port" class="form-control" style="width:110px;" value="<?= e(setting('smtp_port') ?: '465') ?>">
+            </div>
+        </div>
+        <div class="form-group">
+            <label>SMTP Username <span class="hint">(the full email address of the mailbox)</span></label>
+            <input type="text" name="smtp_user" class="form-control" value="<?= e(setting('smtp_user')) ?>" autocomplete="off">
+        </div>
+        <div class="form-group">
+            <label>SMTP Password <span class="hint"><?= setting('smtp_pass') !== '' ? '(saved — leave blank to keep it)' : '(the mailbox password)' ?></span></label>
+            <input type="password" name="smtp_pass" class="form-control" value="" autocomplete="new-password">
+        </div>
+        <div class="form-group">
+            <label>"From" Email <span class="hint">(leave blank to use the SMTP username)</span></label>
+            <input type="email" name="mail_from_email" class="form-control" value="<?= e(setting('mail_from_email')) ?>">
+        </div>
+        <div class="form-group">
+            <label>"From" Name <span class="hint">(leave blank to use the website name)</span></label>
+            <input type="text" name="mail_from_name" class="form-control" value="<?= e(setting('mail_from_name')) ?>">
+        </div>
+        <p class="hint">Save the settings first, then use <strong>Send Test Email</strong> at the bottom of this page.</p>
+    </div>
+
     <div class="card">
         <h2>Maintenance Mode</h2>
         <p class="card-sub">Temporarily take the public website offline while you make changes. Logged-in admins can still browse the site normally.</p>
@@ -165,6 +233,18 @@ require_once __DIR__ . '/layout-top.php';
     </div>
 
     <button type="submit" class="btn btn-primary">Save All Settings</button>
+</form>
+
+<form method="post" class="card" style="margin-top:24px;">
+    <?= csrf_field() ?>
+    <input type="hidden" name="action" value="test_email">
+    <h2>Send Test Email</h2>
+    <p class="card-sub">Checks the saved email settings by sending a test message.</p>
+    <div class="form-group">
+        <label>Send to</label>
+        <input type="email" name="test_to" class="form-control" value="<?= e($_SESSION['admin_email'] ?? '') ?>" required>
+    </div>
+    <button type="submit" class="btn">Send Test Email</button>
 </form>
 
 <?php require_once __DIR__ . '/layout-bottom.php'; ?>

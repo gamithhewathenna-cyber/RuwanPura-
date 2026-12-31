@@ -1,9 +1,10 @@
 <?php
 /**
- * Order email notifications — plain PHP mail(), matching the existing
- * convention used in cart.php's enquiry emails (no HTML, no library).
+ * Order email notifications — plain text, sent through send_mail()
+ * (SMTP when configured in Website Settings, otherwise PHP mail()).
  */
 require_once __DIR__ . '/functions.php';
+require_once __DIR__ . '/mailer.php';
 
 /* Shared bank-transfer instructions block, built from the bank_details content group */
 function bank_transfer_instructions_text()
@@ -39,7 +40,6 @@ function send_order_placed_email($order, $items)
 {
     $siteName   = setting('site_name', 'Ruwanpura Gems');
     $adminEmail = setting('admin_email');
-    $from       = $adminEmail ?: ('no-reply@' . ($_SERVER['HTTP_HOST'] ?? 'localhost'));
 
     $body = "Dear {$order['customer_name']},\n\n"
           . "Your order has been received and is currently being processed. Our team will contact you with the price and shipping charges before payment.\n\n"
@@ -50,7 +50,7 @@ function send_order_placed_email($order, $items)
           . "- The final amount, including shipping, will be confirmed with you before payment.\n\n"
           . "Best regards,\n$siteName";
 
-    @mail($order['customer_email'], "Order Received — {$order['order_number']} — $siteName", $body, 'From: ' . $from);
+    send_mail($order['customer_email'], "Order Received — {$order['order_number']} — $siteName", $body, ['reply_to' => $adminEmail]);
 
     if ($adminEmail) {
         $adminBody = "A new order has been placed.\n\n"
@@ -59,14 +59,14 @@ function send_order_placed_email($order, $items)
                    . "Items:\n" . order_items_summary_text($items) . "\n\n"
                    . "Gemstone Total: " . format_money($order['gemstone_total']) . "\n\n"
                    . "Log in to the admin panel to review shipping and add a shipping charge.";
-        @mail($adminEmail, "New Order — {$order['order_number']}", $adminBody, 'From: ' . $adminEmail);
+        send_mail($adminEmail, "New Order — {$order['order_number']}", $adminBody,
+            ['reply_to' => $order['customer_email'], 'reply_to_name' => $order['customer_name']]);
     }
 }
 
 function send_shipping_confirmation_email($order, $items)
 {
     $siteName = setting('site_name', 'Ruwanpura Gems');
-    $from     = setting('admin_email') ?: ('no-reply@' . ($_SERVER['HTTP_HOST'] ?? 'localhost'));
 
     $body = "Dear {$order['customer_name']},\n\n"
           . "Thank you for your order. We have now calculated your shipping charge.\n\n"
@@ -80,13 +80,12 @@ function send_shipping_confirmation_email($order, $items)
           . "Please make your payment and reference your order number: {$order['order_number']}.\n\n"
           . "Best regards,\n$siteName";
 
-    return (bool) @mail($order['customer_email'], "Your Final Total — {$order['order_number']} — $siteName", $body, 'From: ' . $from);
+    return send_mail($order['customer_email'], "Your Final Total — {$order['order_number']} — $siteName", $body, ['reply_to' => setting('admin_email')]);
 }
 
 function send_payment_confirmation_email($order, $items)
 {
     $siteName = setting('site_name', 'Ruwanpura Gems');
-    $from     = setting('admin_email') ?: ('no-reply@' . ($_SERVER['HTTP_HOST'] ?? 'localhost'));
 
     $body = "Dear {$order['customer_name']},\n\n"
           . "We have received and verified your payment. Thank you!\n\n"
@@ -95,5 +94,5 @@ function send_payment_confirmation_email($order, $items)
           . "Your order is now confirmed and will be prepared for shipment. We will keep you updated on its status.\n\n"
           . "Best regards,\n$siteName";
 
-    return (bool) @mail($order['customer_email'], "Payment Confirmed — {$order['order_number']} — $siteName", $body, 'From: ' . $from);
+    return send_mail($order['customer_email'], "Payment Confirmed — {$order['order_number']} — $siteName", $body, ['reply_to' => setting('admin_email')]);
 }

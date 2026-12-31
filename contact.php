@@ -36,7 +36,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['contact_submit'])) {
                     $siteName = setting('site_name', 'Ruwanpura Gems');
                     $subject  = 'New contact form message — ' . $siteName;
                     $body     = "Name: $name\nPhone: $phone\nEmail: $email\nCompany: $company\n\nMessage:\n$message";
-                    @mail($adminEmail, $subject, $body, 'From: ' . $adminEmail);
+                    require_once __DIR__ . '/includes/mailer.php';
+                    send_mail($adminEmail, $subject, $body, ['reply_to' => $email, 'reply_to_name' => $name]);
                 }
 
                 $formSuccess = true;

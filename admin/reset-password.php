@@ -1,29 +1,17 @@
 <?php
 require_once __DIR__ . '/auth.php';
+require_once __DIR__ . '/../includes/password-reset.php';
 
-$token = $_GET['token'] ?? ($_POST['token'] ?? '');
-$valid = false;
-$admin = null;
-
-if ($token) {
-    $stmt = db()->prepare("SELECT * FROM admins WHERE reset_token=? AND reset_expires > NOW() LIMIT 1");
-    $stmt->execute([$token]);
-    $admin = $stmt->fetch();
-    $valid = (bool)$admin;
-}
+$token = (string) ($_GET['token'] ?? ($_POST['token'] ?? ''));
+$admin = $token !== '' ? find_password_reset_user('admin', $token) : false;
+$valid = (bool) $admin;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $valid) {
     if (verify_csrf()) {
-        $new     = $_POST['new_password'] ?? '';
-        $confirm = $_POST['confirm_password'] ?? '';
-        if (strlen($new) < 6) {
-            set_flash('error', 'Password must be at least 6 characters.');
-        } elseif ($new !== $confirm) {
-            set_flash('error', 'Passwords do not match.');
+        $err = complete_password_reset('admin', $admin['id'], $_POST['new_password'] ?? '', $_POST['confirm_password'] ?? '');
+        if ($err) {
+            set_flash('error', $err);
         } else {
-            $hash = password_hash($new, PASSWORD_DEFAULT);
-            db()->prepare("UPDATE admins SET password_hash=?, reset_token=NULL, reset_expires=NULL WHERE id=?")
-                ->execute([$hash, $admin['id']]);
             set_flash('success', 'Password reset successfully. You can now log in.');
             header('Location: ' . BASE_URL . 'admin/login.php');
             exit;

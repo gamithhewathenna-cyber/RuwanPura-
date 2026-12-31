@@ -47,6 +47,10 @@ include __DIR__ . '/../includes/header.php';
                 <button type="submit" class="btn-dark" style="width:100%;">Log In</button>
             </form>
 
+            <p style="margin-top:14px;font-size:13.5px;text-align:right;">
+                <a href="<?= BASE_URL ?>account/forgot-password.php" style="color:var(--muted);">Forgot password?</a>
+            </p>
+
             <p style="margin-top:18px;font-size:13.5px;color:var(--muted);">
                 Don't have an account? <a href="<?= BASE_URL ?>account/register.php" style="color:var(--gold);">Create one</a>
             </p>

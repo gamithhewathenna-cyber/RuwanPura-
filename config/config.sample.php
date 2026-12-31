@@ -19,6 +19,9 @@ define('DB_CHARSET', 'utf8mb4');
 // Keep the trailing slash.
 define('BASE_URL', '/');
 
+// Full public address of the site (no trailing slash) — used for links in emails.
+define('SITE_URL', 'https://example.com');
+
 define('ROOT_PATH', dirname(__DIR__));
 define('UPLOAD_DIR', ROOT_PATH . '/assets/uploads');
 define('UPLOAD_URL', BASE_URL . 'assets/uploads/');

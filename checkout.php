@@ -151,6 +151,7 @@ include __DIR__ . '/includes/header.php';
                                 <input type="password" name="password" required>
                             </div>
                             <button type="submit" class="btn-dark">Log In</button>
+                            <a href="<?= BASE_URL ?>account/forgot-password.php" style="margin-left:14px;font-size:13.5px;color:var(--muted);">Forgot password?</a>
                         </form>
                     </div>
 
