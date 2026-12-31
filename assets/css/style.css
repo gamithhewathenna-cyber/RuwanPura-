@@ -223,7 +223,7 @@ a.announcement-card:hover { color: var(--gold); }
 .nav-logo img { height: 80px; width: auto; }
 
 .nav a.nav-link, .nav .nav-link {
-    font-size: 15px;
+    font-size: 16px;
     color: var(--ink);
     font-weight: 400;
     position: relative;
