@@ -473,9 +473,9 @@ CREATE TABLE IF NOT EXISTS `blog_posts` (
 -- DEFAULT DATA
 -- =====================================================================
 
--- Default admin  (email: gamithhewathenna@gmail.com  password: Admin@123)
+-- Default admin account for a fresh install (change the email and password right after first login)
 INSERT INTO `admins` (`name`,`email`,`password_hash`) VALUES
-('Administrator','gamithhewathenna@gmail.com','$2y$10$8mjLQS8QYzL5xBRq83g6D.KTG15zLZHuy8WdXT9BtGSOMQXfiEVA6');
+('Administrator','admin@example.com','$2y$10$8mjLQS8QYzL5xBRq83g6D.KTG15zLZHuy8WdXT9BtGSOMQXfiEVA6');
 
 -- Settings
 INSERT INTO `settings` (`setting_key`,`setting_value`) VALUES
@@ -483,7 +483,7 @@ INSERT INTO `settings` (`setting_key`,`setting_value`) VALUES
 ('site_logo_white',''),
 ('theme_primary','#c99a5b'),
 ('theme_dark','#0d0d0d'),
-('admin_email','gamithhewathenna@gmail.com'),
+('admin_email','admin@example.com'),
 ('site_name','Ruwanpura Gems'),
 ('maintenance_mode','0'),
 ('maintenance_message','We\'re currently performing scheduled maintenance. Please check back soon.'),

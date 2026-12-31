@@ -1,0 +1,47 @@
+# =====================================================================
+# Ruwanpura Gems — security rules for public_html/.htaccess
+#
+# HOW TO USE: cPanel -> File Manager -> public_html -> Settings -> tick
+# "Show Hidden Files" -> edit .htaccess (create it if missing) and paste
+# this block at the TOP. KEEP any existing lines (especially anything with
+# "php" / "AddHandler" / "lsapi" added by cPanel's MultiPHP Manager).
+# Then reload the website to confirm it still works.
+# =====================================================================
+
+# No folder listings (e.g. /assets/uploads/ showing every file)
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Hidden files & folders: .git, .env, .gitignore, .cpanel.yml, .user.ini ...
+    # (.well-known stays open for SSL certificate renewal)
+    RewriteRule (^|/)\.(?!well-known(/|$)) - [F,L]
+
+    # Server-side folders and deployment files
+    RewriteRule ^(sql|config|includes|deploy)(/|$) - [F,L,NC]
+
+    # No scripts may run from the uploads folder
+    RewriteRule ^assets/uploads/.*\.(php\d?|phtml|phar|pht|phps|shtml|cgi|pl|py)$ - [F,L,NC]
+</IfModule>
+
+# Database dumps, backups, logs, docs and config-type files
+<FilesMatch "(?i)(\.(sql|sqlite3?|db|bak|backup|old|orig|save|swp|dist|log|ini|env|md|yml|yaml|lock|zip|tar|gz|tgz|7z|rar)|^(error_log|composer\.(json|lock)|package(-lock)?\.json))$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+# Basic browser security headers
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>
+
+ServerSignature Off
+# ===================== end Ruwanpura Gems rules =====================

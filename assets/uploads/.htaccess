@@ -1,0 +1,12 @@
+# Uploaded images/videos may be viewed, but nothing in here may run as code.
+# (Uses only access rules — no php_flag/Options, which can cause 500 errors
+#  on PHP-FPM/LSAPI hosts.)
+<FilesMatch "(?i)\.(php\d?|phtml|phar|pht|phps|shtml|cgi|pl|py|rb|sh|asp|aspx|jsp|htaccess|htpasswd|ini)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>

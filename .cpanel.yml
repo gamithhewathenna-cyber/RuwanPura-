@@ -1,0 +1,16 @@
+---
+# cPanel Git deployment: copies ONLY the files the website needs from the
+# repository (kept outside public_html) into public_html.
+#
+# Safe by design:
+#  - no --delete: nothing already on the server is ever removed, so the
+#    production config, uploaded images/videos and error logs are untouched
+#  - never copies: .git, SQL files, README/docs, deploy notes, config.php
+#  - never touches the database (no import, no SQL is run)
+#
+# Note: a file deleted from the repository is NOT removed from public_html —
+# delete it there by hand (cPanel File Manager) if it must go.
+deployment:
+  tasks:
+    - export DEPLOYPATH=$HOME/public_html/
+    - /bin/rsync -rlt --exclude='.git/' --exclude='.gitignore' --exclude='.cpanel.yml' --exclude='.github/' --exclude='sql/' --exclude='deploy/' --exclude='*.md' --exclude='config/config.php' --exclude='config/config.sample.php' --include='assets/uploads/.htaccess' --include='assets/uploads/index.html' --exclude='assets/uploads/*' ./ $DEPLOYPATH

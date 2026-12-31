@@ -37,7 +37,8 @@ define('BASE_URL', '/');
 // Full public address of the site (no trailing slash) — used for links in emails.
 define('SITE_URL', 'https://example.com');
 
-define('ROOT_PATH', dirname(__DIR__));
+// (Already set by includes/db.php when this file lives outside the website folder)
+if (!defined('ROOT_PATH')) define('ROOT_PATH', dirname(__DIR__));
 define('UPLOAD_DIR', ROOT_PATH . '/assets/uploads');
 define('UPLOAD_URL', BASE_URL . 'assets/uploads/');
 
@@ -46,9 +47,12 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
-// ---- Error reporting (set display_errors to '0' in production) ----
+// ---- Error reporting ----
+// Errors are logged, never shown to visitors. For local development only, add:
+// define('APP_DEBUG', true);
 error_reporting(E_ALL);
-ini_set('display_errors', '1');
+ini_set('display_errors', '0');
+ini_set('log_errors', '1');
 
 // ---- Timezone ----
 date_default_timezone_set('Asia/Bangkok');

@@ -1,2 +1,71 @@
+# =====================================================================
+# Never commit production secrets, database data or server-only files.
+# GitHub holds application source code only.
+# =====================================================================
+
+# ---- Production configuration & credentials ----
 config/config.php
-assets/uploads/
+config/*.local.php
+ruwanpura-config.php
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+credentials*.json
+secrets*.php
+auth.json
+
+# ---- Database exports, dumps & backups ----
+# (sql/database.sql and sql/migration_*.sql are hand-written schema/install
+#  scripts and stay tracked; anything exported from phpMyAdmin must not.)
+*.sql.gz
+*.sql.zip
+*.sql.bz2
+*.dump
+*.bak
+*.backup
+*.old
+*.orig
+*.sqlite
+*.sqlite3
+*.db
+backup/
+backups/
+db-backup*/
+sql/exports/
+sql/backups/
+sql/*-export*.sql
+sql/*_export*.sql
+sql/*dump*.sql
+sql/*backup*.sql
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.7z
+*.rar
+
+# ---- User uploads (live content stays on the server) ----
+# Only the protective files inside the folder are tracked.
+assets/uploads/*
+!assets/uploads/.htaccess
+!assets/uploads/index.html
+
+# ---- Logs & caches ----
+error_log
+*.log
+logs/
+cache/
+tmp/
+
+# ---- OS / editor clutter ----
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+*~

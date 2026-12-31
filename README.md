@@ -75,11 +75,9 @@ admin can save uploaded images.
 
 ## 3. Admin login (default)
 
-| Field    | Value                          |
-|----------|--------------------------------|
-| URL      | `/admin/`                      |
-| Email    | `gamithhewathenna@gmail.com`   |
-| Password | `Admin@123`                    |
+The admin panel is at `/admin/`. A fresh install from `sql/database.sql` creates
+one administrator account; its login details are given to the site owner
+privately and are **not** stored in this repository.
 
 **⚠️ Change the password immediately** after your first login:
 go to **My Account → Change Password**.
@@ -133,7 +131,26 @@ mail enabled).
 - All admin forms are protected against CSRF.
 - All database queries use prepared statements (PDO).
 - `.htaccess` files block direct access to `config/`, `includes/`, `sql/`, and
-  prevent PHP execution inside `assets/uploads/`.
+  `deploy/`, and stop scripts from running inside `assets/uploads/`. The
+  site-wide rules for `public_html/.htaccess` are in `deploy/htaccess-root.txt`
+  and are added by hand (so cPanel's own lines in that file are preserved).
+- PHP errors are logged, never shown to visitors (`.user.ini` + `includes/db.php`).
+
+---
+
+## 6a. Deployment (GitHub → cPanel) and secrets
+
+- **GitHub holds source code only.** `config/config.php` (database, SMTP and
+  other credentials), uploads, logs and any database export are git-ignored —
+  see `.gitignore`. Never commit a phpMyAdmin export.
+- **Production config lives on the server.** Preferably outside the website
+  folder at `/home/<cpanel-user>/ruwanpura-config.php` (loaded automatically
+  by `includes/db.php`); otherwise at `config/config.php`. Deployments never
+  overwrite it.
+- **`.cpanel.yml`** copies only the runtime files into `public_html` (no SQL,
+  docs, git metadata or deploy notes) and never deletes anything on the server.
+- **The database is never touched by deployment.** Schema changes are applied
+  by hand in phpMyAdmin from `sql/migration_*.sql` (a few self-install safely).
 
 ---
 
