@@ -55,15 +55,16 @@ $gemPageSections = [
 $onGemPage = in_array($current, ['gemstones-list.php', 'gemstones-edit.php', 'gem-taxonomy.php', 'enquiries.php'], true);
 
 $salesPageSections = [
-    ['file' => 'orders.php',    'label' => 'Orders'],
-    ['file' => 'customers.php', 'label' => 'Customers'],
+    ['file' => 'orders.php', 'label' => 'Orders'],
 ];
-$onSalesPage = in_array($current, ['orders.php', 'orders-edit.php', 'customers.php', 'customers-edit.php'], true);
+$onSalesPage = in_array($current, ['orders.php', 'orders-edit.php'], true);
+
+// Customers is its own main menu item, for full Administrators only
+$onCustomersPage = in_array($current, ['customers.php', 'customers-edit.php'], true);
 
 function sales_tab_active($section) {
     $cur = basename($_SERVER['PHP_SELF']);
     if ($section['file'] === 'orders.php' && $cur === 'orders-edit.php') return true;
-    if ($section['file'] === 'customers.php' && $cur === 'customers-edit.php') return true;
     return $cur === $section['file'];
 }
 
@@ -108,6 +109,8 @@ if ($onHomePage) {
     require_role('blog');
 } elseif ($onSalesPage) {
     require_role('orders');
+} elseif ($onCustomersPage) {
+    require_role('customers');
 } elseif (isset($adminOnlySections[$current])) {
     require_role($adminOnlySections[$current]);
 }
@@ -164,6 +167,13 @@ $page_title = $page_title ?? 'Dashboard';
                 <?php if ($ordersNeedingAttention > 0): ?>
                     <span class="badge on" style="margin-left:auto;"><?= (int)$ordersNeedingAttention ?></span>
                 <?php endif; ?>
+            </a>
+            <?php endif; ?>
+
+            <?php if (role_can('customers')): ?>
+            <a href="<?= BASE_URL ?>admin/customers.php" class="side-link <?= $onCustomersPage ? 'active' : '' ?>">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg>
+                Customers
             </a>
             <?php endif; ?>
 

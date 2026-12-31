@@ -3,23 +3,39 @@ $page_title = 'Customers';
 require_once __DIR__ . '/auth.php';
 require_admin();
 require_once __DIR__ . '/form-helpers.php';
-require_role('orders');
+require_role('customers'); // full Administrators only
 
-$customers = db()->query("
-    SELECT c.*, (SELECT COUNT(*) FROM orders o WHERE o.customer_id = c.id) AS order_count
-    FROM customers c
-    ORDER BY c.created_at DESC
-")->fetchAll();
+// Search by name, email, phone or country
+$q = trim($_GET['q'] ?? '');
+$sql = "SELECT c.*, (SELECT COUNT(*) FROM orders o WHERE o.customer_id = c.id) AS order_count FROM customers c";
+$params = [];
+if ($q !== '') {
+    $sql .= " WHERE c.full_name LIKE ? OR c.email LIKE ? OR c.phone LIKE ? OR c.country LIKE ?";
+    $like = '%' . $q . '%';
+    $params = [$like, $like, $like, $like];
+}
+$sql .= " ORDER BY c.created_at DESC";
+$stmt = db()->prepare($sql);
+$stmt->execute($params);
+$customers = $stmt->fetchAll();
+$total = (int) db()->query("SELECT COUNT(*) FROM customers")->fetchColumn();
 
 require_once __DIR__ . '/layout-top.php';
 ?>
 
 <div class="card">
-    <div class="card-head-row"><h2>Customers</h2></div>
-    <p class="card-sub">Every registered customer account. Click a name to see their profile and order history.</p>
+    <div class="card-head-row">
+        <h2>Customers <span style="font-weight:400;color:var(--muted);font-size:15px;">(<?= $total ?> registered)</span></h2>
+        <form method="get" style="display:flex;gap:8px;">
+            <input type="search" name="q" class="form-control" value="<?= e($q) ?>" placeholder="Search name, email, phone…" style="width:240px;">
+            <button type="submit" class="btn btn-sm">Search</button>
+            <?php if ($q !== ''): ?><a href="<?= BASE_URL ?>admin/customers.php" class="btn btn-sm">Clear</a><?php endif; ?>
+        </form>
+    </div>
+    <p class="card-sub">Every registered customer account. Open a customer to see their details and orders, set a new password, send a reset link, or delete the account.</p>
 
     <table class="items-table">
-        <thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Country</th><th>Orders</th><th>Joined</th></tr></thead>
+        <thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Country</th><th>Orders</th><th>Joined</th><th></th></tr></thead>
         <tbody>
         <?php foreach ($customers as $c): ?>
             <tr>
@@ -29,10 +45,30 @@ require_once __DIR__ . '/layout-top.php';
                 <td><?= e($c['country'] ?: '—') ?></td>
                 <td><?= (int) $c['order_count'] ?></td>
                 <td><?= e(date('M j, Y', strtotime($c['created_at']))) ?></td>
+                <td>
+                    <div class="row-actions">
+                        <a href="<?= BASE_URL ?>admin/customers-edit.php?id=<?= (int)$c['id'] ?>" class="btn btn-sm">Manage</a>
+                        <form method="post" action="<?= BASE_URL ?>admin/customers-edit.php?id=<?= (int)$c['id'] ?>">
+                            <?= csrf_field() ?>
+                            <input type="hidden" name="action" value="send_reset">
+                            <input type="hidden" name="return" value="list">
+                            <button type="submit" class="btn btn-sm" title="Email a password reset link">Send Reset Link</button>
+                        </form>
+                        <form method="post" action="<?= BASE_URL ?>admin/customers-edit.php?id=<?= (int)$c['id'] ?>"
+                              onsubmit="return confirm('Delete the account of <?= e(addslashes($c['full_name'])) ?>? They will no longer be able to log in. Their past orders are kept.')">
+                            <?= csrf_field() ?>
+                            <input type="hidden" name="action" value="delete">
+                            <input type="hidden" name="return" value="list">
+                            <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+                        </form>
+                    </div>
+                </td>
             </tr>
         <?php endforeach; ?>
         <?php if (!$customers): ?>
-            <tr><td colspan="6" style="color:var(--muted);text-align:center;padding:24px;">No customers have registered yet.</td></tr>
+            <tr><td colspan="7" style="color:var(--muted);text-align:center;padding:24px;">
+                <?= $q !== '' ? 'No customers match "' . e($q) . '".' : 'No customers have registered yet.' ?>
+            </td></tr>
         <?php endif; ?>
         </tbody>
     </table>

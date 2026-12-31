@@ -18,19 +18,20 @@ function password_reset_table($type)
     return $type === 'admin' ? 'admins' : 'customers';
 }
 
-/* Creates a token and emails the link. Always returns nothing useful to the
-   caller on purpose — see the "same message either way" rule above. */
+/* Creates a token and emails the link. Returns true only if the email was
+   sent — public pages ignore this and show the same message either way;
+   the admin Customers page uses it to report the result. */
 function request_password_reset($type, $email)
 {
     $email = trim((string) $email);
-    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) return;
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) return false;
 
     $table = password_reset_table($type);
     $nameCol = $type === 'admin' ? 'name' : 'full_name';
     $stmt = db()->prepare("SELECT id, email, $nameCol AS name FROM $table WHERE email = ? LIMIT 1");
     $stmt->execute([$email]);
     $user = $stmt->fetch();
-    if (!$user) return;
+    if (!$user) return false;
 
     $token = bin2hex(random_bytes(32));
     db()->prepare("UPDATE $table SET reset_token = ?, reset_expires = DATE_ADD(NOW(), INTERVAL 1 HOUR) WHERE id = ?")
@@ -51,7 +52,7 @@ function request_password_reset($type, $email)
           . "If you did not request this, you can ignore this email — your password will not change.\n\n"
           . "Best regards,\n$siteName";
 
-    send_mail($user['email'], "Reset your password — $siteName", $body);
+    return send_mail($user['email'], "Reset your password — $siteName", $body);
 }
 
 /* Returns the user row for a valid, unexpired token, or false. */

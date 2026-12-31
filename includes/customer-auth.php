@@ -11,6 +11,12 @@ function require_customer()
         header('Location: ' . BASE_URL . 'account/login.php');
         exit;
     }
+    // The account may have been deleted by an admin while this session was open
+    if (!current_customer()) {
+        logout_customer();
+        header('Location: ' . BASE_URL . 'account/login.php');
+        exit;
+    }
 }
 
 function attempt_customer_login($email, $password)

@@ -79,7 +79,7 @@ require_once __DIR__ . '/layout-top.php';
     <div class="form-row">
         <div class="form-group">
             <label>Customer</label>
-            <p><a href="<?= BASE_URL ?>admin/customers-edit.php?id=<?= (int)$order['customer_id'] ?>"><?= e($order['customer_name']) ?></a><br><?= e($order['customer_email']) ?><?= $order['customer_phone'] ? ' · ' . e($order['customer_phone']) : '' ?></p>
+            <p><?php if (role_can('customers')): ?><a href="<?= BASE_URL ?>admin/customers-edit.php?id=<?= (int)$order['customer_id'] ?>"><?= e($order['customer_name']) ?></a><?php else: ?><?= e($order['customer_name']) ?><?php endif; ?><br><?= e($order['customer_email']) ?><?= $order['customer_phone'] ? ' · ' . e($order['customer_phone']) : '' ?></p>
         </div>
         <div class="form-group">
             <label>Payment Method</label>
