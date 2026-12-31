@@ -14,8 +14,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'test_
         set_flash($ok ? 'success' : 'error', $ok
             ? "Test email sent to $testTo. Check the inbox (and the spam folder)."
             : 'Test email failed: ' . mail_last_error());
+        $_SESSION['mail_test_log'] = mail_transcript();
     }
-    header('Location: ' . $_SERVER['PHP_SELF'] . '#email-sending');
+    header('Location: ' . $_SERVER['PHP_SELF'] . '#test-email');
     exit;
 }
 
@@ -241,7 +242,7 @@ require_once __DIR__ . '/layout-top.php';
     <button type="submit" class="btn btn-primary">Save All Settings</button>
 </form>
 
-<form method="post" class="card" style="margin-top:24px;">
+<form method="post" class="card" id="test-email" style="margin-top:24px;">
     <?= csrf_field() ?>
     <input type="hidden" name="action" value="test_email">
     <h2>Send Test Email</h2>
@@ -251,6 +252,14 @@ require_once __DIR__ . '/layout-top.php';
         <input type="email" name="test_to" class="form-control" value="<?= e($_SESSION['admin_email'] ?? '') ?>" required>
     </div>
     <button type="submit" class="btn">Send Test Email</button>
+
+    <?php if (!empty($_SESSION['mail_test_log'])): ?>
+        <div class="form-group" style="margin-top:18px;">
+            <label>Last test — connection log <span class="hint">(passwords hidden)</span></label>
+            <pre style="background:#0f172a;color:#e2e8f0;padding:14px;border-radius:8px;font-size:12px;line-height:1.5;white-space:pre-wrap;word-break:break-all;max-height:360px;overflow:auto;"><?= e($_SESSION['mail_test_log']) ?></pre>
+        </div>
+        <?php unset($_SESSION['mail_test_log']); ?>
+    <?php endif; ?>
 </form>
 
 <?php require_once __DIR__ . '/layout-bottom.php'; ?>

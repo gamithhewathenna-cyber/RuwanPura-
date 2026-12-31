@@ -10,11 +10,18 @@
 require_once __DIR__ . '/functions.php';
 
 /* Last delivery error, for showing in the admin "send test email" result. */
+$GLOBALS['mail_transcript'] = [];
 $GLOBALS['mail_last_error'] = '';
 
 function mail_last_error()
 {
     return $GLOBALS['mail_last_error'];
+}
+
+/* SMTP conversation of the last send_mail() call (passwords masked), for the admin test email. */
+function mail_transcript()
+{
+    return implode("\n", $GLOBALS['mail_transcript']);
 }
 
 /* True when config.php defines the SMTP account (it then wins over the
@@ -81,6 +88,7 @@ function mail_format_address($email, $name = '')
  */
 function send_mail($to, $subject, $body, array $opts = [])
 {
+    $GLOBALS['mail_transcript'] = [];
     $GLOBALS['mail_last_error'] = '';
     $to = mail_clean_header($to);
     if (!filter_var($to, FILTER_VALIDATE_EMAIL)) {
@@ -89,6 +97,9 @@ function send_mail($to, $subject, $body, array $opts = [])
     }
 
     $cfg = mail_settings();
+    $GLOBALS['mail_transcript'][] = '# Settings from ' . (smtp_from_config() ? 'config/config.php' : 'Website Settings (database)')
+        . ': host=' . ($cfg['host'] ?: '(none - using PHP mail)') . ' port=' . $cfg['port'] . ' secure=' . $cfg['secure']
+        . ' user=' . ($cfg['user'] ?: '(none)') . ' password=' . ($cfg['pass'] !== '' ? '(set)' : '(EMPTY)') . ' from=' . $cfg['from_email'];
 
     // Mail servers (cPanel/Exim) refuse a From address on another domain than the
     // mailbox logging in (e.g. a gmail.com From). Send from the mailbox itself
@@ -102,6 +113,8 @@ function send_mail($to, $subject, $body, array $opts = [])
         }
     }
     $fromDom = substr(strrchr($cfg['from_email'], '@'), 1) ?: 'localhost';
+    $GLOBALS['mail_transcript'][] = '# Sending as From: ' . $cfg['from_email'] . ' to: ' . $to
+        . (!empty($opts['reply_to']) ? ' (Reply-To: ' . $opts['reply_to'] . ')' : '');
 
     $headers = [
         'Date'                      => date('r'),
@@ -125,6 +138,7 @@ function send_mail($to, $subject, $body, array $opts = [])
             if ($k !== 'Date') $lines[] = "$k: $v";
         }
         $ok = @mail($to, mail_encode_header($subject), $encodedBody, implode("\r\n", $lines), '-f' . $cfg['from_email']);
+        $GLOBALS['mail_transcript'][] = '# PHP mail() returned ' . ($ok ? 'true (handed to the server; delivery not confirmed)' : 'false');
         if (!$ok) $GLOBALS['mail_last_error'] = 'PHP mail() failed. Set up SMTP in Website Settings.';
         return $ok;
     }
@@ -161,6 +175,7 @@ function smtp_send(array $cfg, $to, $message)
         $data = '';
         while (($line = fgets($sock, 515)) !== false) {
             $data .= $line;
+            $GLOBALS['mail_transcript'][] = 'S: ' . rtrim($line);
             if (strlen($line) < 4 || $line[3] === ' ') break;
         }
         $code = (int) substr($data, 0, 3);
@@ -169,7 +184,8 @@ function smtp_send(array $cfg, $to, $message)
         }
         return $data;
     };
-    $cmd = function ($line, $expect) use ($sock, $read) {
+    $cmd = function ($line, $expect, $mask = false) use ($sock, $read) {
+        $GLOBALS['mail_transcript'][] = 'C: ' . ($mask ? '********' : (strlen($line) > 200 ? '(message, ' . strlen($line) . ' bytes)' : $line));
         fwrite($sock, $line . "\r\n");
         return $read($expect);
     };
@@ -189,9 +205,9 @@ function smtp_send(array $cfg, $to, $message)
 
         if ($cfg['user'] !== '') {
             $cmd('AUTH LOGIN', 334);
-            $cmd(base64_encode($cfg['user']), 334);
+            $cmd(base64_encode($cfg['user']), 334, true);
             try {
-                $cmd(base64_encode($cfg['pass']), 235);
+                $cmd(base64_encode($cfg['pass']), 235, true);
             } catch (Exception $e) {
                 throw new Exception('Login to the email account failed — check the SMTP username and password. (' . $e->getMessage() . ')');
             }
