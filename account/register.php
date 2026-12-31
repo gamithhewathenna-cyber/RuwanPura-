@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../includes/functions.php';
 require_once __DIR__ . '/../includes/customer-auth.php';
+require_once __DIR__ . '/../includes/captcha.php';
 maybe_show_maintenance_page();
 
 if (!empty($_SESSION['customer_id'])) {
@@ -12,7 +13,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (verify_csrf()) {
         $password = $_POST['password'] ?? '';
         $confirm  = $_POST['confirm_password'] ?? '';
-        if ($password !== $confirm) {
+        if ($captchaErr = captcha_verify('customer_register')) {
+            set_flash('error', $captchaErr);
+        } elseif ($password !== $confirm) {
             set_flash('error', 'Password and confirmation do not match.');
         } else {
             $result = register_customer($_POST);
@@ -50,6 +53,7 @@ include __DIR__ . '/../includes/header.php';
             <form method="post" class="contact-form">
                 <?= csrf_field() ?>
                 <?php include __DIR__ . '/../includes/customer-register-form.php'; ?>
+                <?= captcha_field('customer_register') ?>
                 <button type="submit" class="btn-dark" style="width:100%;">Create Account</button>
             </form>
 

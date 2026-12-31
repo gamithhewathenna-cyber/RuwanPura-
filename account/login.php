@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../includes/functions.php';
 require_once __DIR__ . '/../includes/customer-auth.php';
+require_once __DIR__ . '/../includes/captcha.php';
 maybe_show_maintenance_page();
 
 if (!empty($_SESSION['customer_id'])) {
@@ -12,8 +13,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (verify_csrf()) {
         $email = trim($_POST['email'] ?? '');
         $pass  = $_POST['password'] ?? '';
-        // Redirects on success (to the code page when OTP is on)
-        set_flash('error', begin_customer_login($email, $pass, BASE_URL . 'account/index.php'));
+        if ($captchaErr = captcha_verify('customer_login')) {
+            set_flash('error', $captchaErr);
+        } else {
+            // Redirects on success (to the code page when OTP is on)
+            set_flash('error', begin_customer_login($email, $pass, BASE_URL . 'account/index.php'));
+        }
     }
 }
 $flash = get_flash();
@@ -40,6 +45,7 @@ include __DIR__ . '/../includes/header.php';
                     <label>Password</label>
                     <input type="password" name="password" required>
                 </div>
+                <?= captcha_field('customer_login') ?>
                 <button type="submit" class="btn-dark" style="width:100%;">Log In</button>
             </form>
 

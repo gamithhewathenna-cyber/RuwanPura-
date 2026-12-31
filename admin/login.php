@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/../includes/otp.php';
+require_once __DIR__ . '/../includes/captcha.php';
 
 // already logged in?
 if (!empty($_SESSION['admin_id'])) {
@@ -12,8 +13,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (verify_csrf()) {
         $email = trim($_POST['email'] ?? '');
         $pass  = $_POST['password'] ?? '';
-        $admin = check_admin_credentials($email, $pass);
-        if (!$admin) {
+        $captchaErr = captcha_verify('admin_login');
+        $admin = $captchaErr ? false : check_admin_credentials($email, $pass);
+        if ($captchaErr) {
+            set_flash('error', $captchaErr);
+        } elseif (!$admin) {
             set_flash('error', 'Invalid email or password.');
         } elseif (!otp_enabled('admin')) {
             login_admin_session($admin);
@@ -69,6 +73,7 @@ $flash = get_flash();
                     </button>
                 </div>
             </div>
+            <?= captcha_field('admin_login', 'admin') ?>
             <button type="submit" class="btn btn-primary btn-block">Sign In</button>
         </form>
 

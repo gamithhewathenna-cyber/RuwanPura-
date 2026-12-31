@@ -23,6 +23,12 @@ define('DB_CHARSET', 'utf8mb4');
 // define('MAIL_FROM_EMAIL', 'website@example.com');
 // define('MAIL_FROM_NAME', 'Your Site');
 
+// ---- CAPTCHA (optional) — use Cloudflare Turnstile instead of the built-in image code ----
+// define('TURNSTILE_SITE_KEY', '');
+// define('TURNSTILE_SECRET_KEY', '');
+// define('CAPTCHA_DISABLED', true);         // emergency off-switch
+// define('OTP_DISABLED', true);             // emergency off-switch for email login codes
+
 // ---- Site paths ----
 // BASE_URL: '/' for domain root, or '/subfolder/' if in a subdirectory.
 // Keep the trailing slash.

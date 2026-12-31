@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../includes/functions.php';
 require_once __DIR__ . '/../includes/customer-auth.php';
 require_once __DIR__ . '/../includes/password-reset.php';
+require_once __DIR__ . '/../includes/captcha.php';
 maybe_show_maintenance_page();
 
 if (!empty($_SESSION['customer_id'])) {
@@ -12,7 +13,9 @@ if (!empty($_SESSION['customer_id'])) {
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (verify_csrf()) {
         // One request per minute per browser, so the form can't flood an inbox
-        if (time() - ($_SESSION['pw_reset_last'] ?? 0) < 60) {
+        if ($captchaErr = captcha_verify('customer_forgot')) {
+            set_flash('error', $captchaErr);
+        } elseif (time() - ($_SESSION['pw_reset_last'] ?? 0) < 60) {
             set_flash('error', 'Please wait a minute before requesting another reset link.');
         } else {
             $_SESSION['pw_reset_last'] = time();
@@ -48,6 +51,7 @@ include __DIR__ . '/../includes/header.php';
                     <label>Email Address</label>
                     <input type="email" name="email" required autofocus>
                 </div>
+                <?= captcha_field('customer_forgot') ?>
                 <button type="submit" class="btn-dark" style="width:100%;">Send Reset Link</button>
             </form>
 

@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/includes/functions.php';
+require_once __DIR__ . '/includes/captcha.php';
 maybe_show_maintenance_page();
 
 $formSuccess = false;
@@ -15,6 +16,8 @@ if (!empty($_GET['product'])) {
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['contact_submit'])) {
     if (!verify_csrf()) {
         $formErrors[] = 'Security check failed — please try again.';
+    } elseif ($captchaErr = captcha_verify('contact')) {
+        $formErrors[] = $captchaErr;
     } else {
         $name    = trim($_POST['full_name'] ?? '');
         $phone   = trim($_POST['phone'] ?? '');
@@ -136,6 +139,7 @@ include __DIR__ . '/includes/header.php';
                         <label>Message</label>
                         <textarea name="message" rows="5" required><?= e($_POST['message'] ?? $prefillMessage) ?></textarea>
                     </div>
+                    <?= captcha_field('contact') ?>
                     <button type="submit" class="btn-dark">Send Message</button>
                 </form>
             </div>

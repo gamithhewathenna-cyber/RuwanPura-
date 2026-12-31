@@ -1146,6 +1146,7 @@ function is_admin_area_request()
 // Every public PHP entry point (pages, AJAX endpoints, sitemap, logout...)
 // loads this file, so gating here means maintenance mode shows only the
 // maintenance page to visitors. Logged-in admins still see the full site.
-if (PHP_SAPI !== 'cli' && !is_admin_area_request()) {
+// captcha-image.php is exempt so the admin login's CAPTCHA still loads during maintenance.
+if (PHP_SAPI !== 'cli' && !is_admin_area_request() && basename($_SERVER['SCRIPT_FILENAME'] ?? '') !== 'captcha-image.php') {
     maybe_show_maintenance_page();
 }

@@ -3,6 +3,7 @@ require_once __DIR__ . '/includes/functions.php';
 require_once __DIR__ . '/includes/customer-auth.php';
 require_once __DIR__ . '/includes/order-functions.php';
 require_once __DIR__ . '/includes/emails.php';
+require_once __DIR__ . '/includes/captcha.php';
 maybe_show_maintenance_page();
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -15,8 +16,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($action === 'login') {
         $email = trim($_POST['email'] ?? '');
         $pass  = $_POST['password'] ?? '';
-        // Redirects on success (via the code page when OTP is on, then back here)
-        set_flash('error', begin_customer_login($email, $pass, BASE_URL . 'checkout.php'));
+        if ($captchaErr = captcha_verify('checkout_login')) {
+            set_flash('error', $captchaErr);
+        } else {
+            // Redirects on success (via the code page when OTP is on, then back here)
+            set_flash('error', begin_customer_login($email, $pass, BASE_URL . 'checkout.php'));
+        }
         header('Location: ' . BASE_URL . 'checkout.php');
         exit;
     }
@@ -24,6 +29,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($action === 'register') {
         $password = $_POST['password'] ?? '';
         $confirm  = $_POST['confirm_password'] ?? '';
+        if ($captchaErr = captcha_verify('checkout_register')) {
+            set_flash('error', $captchaErr);
+            header('Location: ' . BASE_URL . 'checkout.php');
+            exit;
+        }
         if ($password !== $confirm) {
             set_flash('error', 'Password and confirmation do not match.');
             header('Location: ' . BASE_URL . 'checkout.php');
@@ -147,6 +157,7 @@ include __DIR__ . '/includes/header.php';
                                 <label>Password</label>
                                 <input type="password" name="password" required>
                             </div>
+                            <?= captcha_field('checkout_login') ?>
                             <button type="submit" class="btn-dark">Log In</button>
                             <a href="<?= BASE_URL ?>account/forgot-password.php" style="margin-left:14px;font-size:13.5px;color:var(--muted);">Forgot password?</a>
                         </form>
@@ -158,6 +169,7 @@ include __DIR__ . '/includes/header.php';
                             <?= csrf_field() ?>
                             <input type="hidden" name="action" value="register">
                             <?php $old = $_POST ?? []; $showPassword = true; include __DIR__ . '/includes/customer-register-form.php'; ?>
+                            <?= captcha_field('checkout_register') ?>
                             <button type="submit" class="btn-dark">Create Account &amp; Continue</button>
                         </form>
                     </div>

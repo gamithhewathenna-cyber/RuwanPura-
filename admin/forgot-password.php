@@ -7,11 +7,14 @@ if (!empty($_SESSION['admin_id'])) {
 }
 
 require_once __DIR__ . '/../includes/password-reset.php';
+require_once __DIR__ . '/../includes/captcha.php';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (verify_csrf()) {
         // One request per minute per browser, so the form can't flood an inbox
-        if (time() - ($_SESSION['pw_reset_last'] ?? 0) < 60) {
+        if ($captchaErr = captcha_verify('admin_forgot')) {
+            set_flash('error', $captchaErr);
+        } elseif (time() - ($_SESSION['pw_reset_last'] ?? 0) < 60) {
             set_flash('error', 'Please wait a minute before requesting another reset link.');
         } else {
             $_SESSION['pw_reset_last'] = time();
@@ -49,6 +52,7 @@ $flash = get_flash();
                 <label>Email Address</label>
                 <input type="email" name="email" class="form-control" required autofocus>
             </div>
+            <?= captcha_field('admin_forgot', 'admin') ?>
             <button type="submit" class="btn btn-primary btn-block">Send Reset Link</button>
         </form>
 

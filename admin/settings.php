@@ -83,6 +83,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         update_setting('otp_admin', isset($_POST['otp_admin']) ? '1' : '0');
         update_setting('otp_customer', isset($_POST['otp_customer']) ? '1' : '0');
 
+        // CAPTCHA on public and login forms
+        update_setting('captcha_enabled', isset($_POST['captcha_enabled']) ? '1' : '0');
+
         if ($ccBad) {
             set_flash('error', 'Settings saved, but these notification emails were not valid and were removed: ' . implode(', ', $ccBad));
         } else {
@@ -303,6 +306,35 @@ $settingsTabs = [
         <p class="hint">
             Make sure <strong>Send Test Email</strong> (Email Sending tab) works before relying on this — no email means no code.
             If you are ever locked out, add <code>define('OTP_DISABLED', true);</code> to config/config.php through cPanel File Manager to sign in with the password only.
+        </p>
+    </div>
+
+    <div class="card" data-panel="security">
+        <h2>Spam Protection (CAPTCHA)</h2>
+        <p class="card-sub">
+            Protects the contact form, customer login, registration and forgot-password forms (also at checkout),
+            and the admin login and forgot-password forms. Every form also gets an invisible bot trap and a minimum fill-in time.
+        </p>
+        <?php require_once __DIR__ . '/../includes/captcha.php'; ?>
+        <?php if (defined('CAPTCHA_DISABLED') && CAPTCHA_DISABLED): ?>
+            <div class="flash error">CAPTCHA is switched off by <code>CAPTCHA_DISABLED</code> in config/config.php.</div>
+        <?php endif; ?>
+        <div class="form-group">
+            <label class="switch-label">
+                <input type="checkbox" name="captcha_enabled" value="1" <?= setting('captcha_enabled', '1') === '1' ? 'checked' : '' ?>>
+                Require a security check on public and login forms
+            </label>
+        </div>
+        <p class="hint">
+            Currently using:
+            <strong>
+                <?php if (captcha_uses_turnstile()): ?>Cloudflare Turnstile
+                <?php elseif (captcha_has_gd()): ?>built-in image code
+                <?php else: ?>built-in simple sum (this server has no GD image library)
+                <?php endif; ?>
+            </strong>.
+            To use Cloudflare Turnstile (the "verify you are human" checkbox), create a free widget at dash.cloudflare.com → Turnstile and add
+            <code>TURNSTILE_SITE_KEY</code> and <code>TURNSTILE_SECRET_KEY</code> to config/config.php.
         </p>
     </div>
 
