@@ -52,16 +52,26 @@ function send_order_placed_email($order, $items)
 
     send_mail($order['customer_email'], "Order Received — {$order['order_number']} — $siteName", $body, ['reply_to' => $adminEmail]);
 
-    if ($adminEmail) {
-        $adminBody = "A new order has been placed.\n\n"
-                   . "Order Number: {$order['order_number']}\n"
-                   . "Customer: {$order['customer_name']} ({$order['customer_email']})\n\n"
-                   . "Items:\n" . order_items_summary_text($items) . "\n\n"
-                   . "Gemstone Total: " . format_money($order['gemstone_total']) . "\n\n"
-                   . "Log in to the admin panel to review shipping and add a shipping charge.";
-        send_mail($adminEmail, "New Order — {$order['order_number']}", $adminBody,
-            ['reply_to' => $order['customer_email'], 'reply_to_name' => $order['customer_name']]);
-    }
+    // Notify the admin email + every "Notification Emails (CC)" address
+    $shipTo = implode(', ', array_filter([
+        $order['shipping_address_line1'] ?? '', $order['shipping_address_line2'] ?? '', $order['shipping_city'] ?? '',
+        $order['shipping_state'] ?? '', $order['shipping_postal_code'] ?? '', $order['shipping_country'] ?? '',
+    ]));
+    $adminUrl = (defined('SITE_URL') ? rtrim(SITE_URL, '/') . '/' : site_url()) . 'admin/orders-edit.php?id=' . (int) $order['id'];
+
+    $adminBody = "A new order has been placed.\n\n"
+               . "Order Number: {$order['order_number']}\n"
+               . "Customer: {$order['customer_name']}\n"
+               . "Email: {$order['customer_email']}\n"
+               . (!empty($order['customer_phone']) ? "Phone: {$order['customer_phone']}\n" : '')
+               . (!empty($order['customer_country']) ? "Country: {$order['customer_country']}\n" : '')
+               . ($shipTo !== '' ? "Ship to: $shipTo\n" : '')
+               . "\nItems:\n" . order_items_summary_text($items) . "\n\n"
+               . "Gemstone Total: " . format_money($order['gemstone_total']) . "\n\n"
+               . "Open the order to add the shipping charge:\n$adminUrl\n\n"
+               . "Reply to this email to contact the customer directly.";
+    send_notification("New Order — {$order['order_number']} — {$order['customer_name']}", $adminBody,
+        ['reply_to' => $order['customer_email'], 'reply_to_name' => $order['customer_name']]);
 }
 
 function send_shipping_confirmation_email($order, $items)

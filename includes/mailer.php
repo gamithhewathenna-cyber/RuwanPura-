@@ -60,6 +60,30 @@ function mail_settings()
     ];
 }
 
+/* Everyone who should receive new-order and contact-form notifications:
+   the Admin Email plus the "Notification Emails (CC)" list in Website Settings. */
+function notification_recipients()
+{
+    $list = array_merge([setting('admin_email')], preg_split('/[\s,;]+/', (string) setting('notification_emails')));
+    $out  = [];
+    foreach ($list as $addr) {
+        $addr = strtolower(trim($addr));
+        if ($addr !== '' && filter_var($addr, FILTER_VALIDATE_EMAIL)) $out[$addr] = $addr;
+    }
+    return array_values($out);
+}
+
+/* Send a notification to every recipient (one email each, so nobody sees the
+   others' addresses). Returns true if at least one was delivered. */
+function send_notification($subject, $body, array $opts = [])
+{
+    $any = false;
+    foreach (notification_recipients() as $to) {
+        $any = send_mail($to, $subject, $body, $opts) || $any;
+    }
+    return $any;
+}
+
 /* Strip CR/LF so user-supplied values can never inject extra headers. */
 function mail_clean_header($value)
 {

@@ -31,14 +31,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['contact_submit'])) {
                 $stmt = db()->prepare("INSERT INTO contact_messages (full_name, phone, email, company, message) VALUES (?,?,?,?,?)");
                 $stmt->execute([$name, $phone, $email, $company, $message]);
 
-                $adminEmail = setting('admin_email');
-                if ($adminEmail) {
-                    $siteName = setting('site_name', 'Ruwanpura Gems');
-                    $subject  = 'New contact form message — ' . $siteName;
-                    $body     = "Name: $name\nPhone: $phone\nEmail: $email\nCompany: $company\n\nMessage:\n$message";
-                    require_once __DIR__ . '/includes/mailer.php';
-                    send_mail($adminEmail, $subject, $body, ['reply_to' => $email, 'reply_to_name' => $name]);
-                }
+                // Notify the admin email + every "Notification Emails (CC)" address
+                require_once __DIR__ . '/includes/mailer.php';
+                $siteName = setting('site_name', 'Ruwanpura Gems');
+                $subject  = "New contact message from $name — $siteName";
+                $body     = "A new message was sent from the website contact form.\n\n"
+                          . "Name: $name\nEmail: $email\nPhone: $phone\nCompany: $company\n\n"
+                          . "Message:\n$message\n\n"
+                          . "Reply to this email to answer $name directly.";
+                send_notification($subject, $body, ['reply_to' => $email, 'reply_to_name' => $name]);
 
                 $formSuccess = true;
                 $_POST = [];

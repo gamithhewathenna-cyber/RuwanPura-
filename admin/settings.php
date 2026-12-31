@@ -47,6 +47,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             update_setting('admin_email', $newEmail);
         }
 
+        // Extra notification recipients — keep only valid addresses, one per line
+        $ccValid = [];
+        $ccBad   = [];
+        foreach (preg_split('/[\s,;]+/', (string) ($_POST['notification_emails'] ?? '')) as $addr) {
+            $addr = trim($addr);
+            if ($addr === '') continue;
+            if (filter_var($addr, FILTER_VALIDATE_EMAIL)) $ccValid[strtolower($addr)] = $addr;
+            else $ccBad[] = $addr;
+        }
+        update_setting('notification_emails', implode("\n", $ccValid));
+
         // Logo upload
         $oldLogo = setting('site_logo');
         $newLogo = handle_upload('site_logo', $oldLogo);
@@ -68,7 +79,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         // Search engine indexing
         update_setting('noindex_site', isset($_POST['noindex_site']) ? '1' : '0');
 
-        set_flash('success', 'Settings saved successfully.');
+        if ($ccBad) {
+            set_flash('error', 'Settings saved, but these notification emails were not valid and were removed: ' . implode(', ', $ccBad));
+        } else {
+            set_flash('success', 'Settings saved successfully.');
+        }
     }
     header('Location: ' . $_SERVER['PHP_SELF']);
     exit;
@@ -158,6 +173,11 @@ require_once __DIR__ . '/layout-top.php';
         <div class="form-group">
             <label>Admin Email Address</label>
             <input type="email" name="admin_email" class="form-control" value="<?= e(setting('admin_email')) ?>">
+        </div>
+        <div class="form-group">
+            <label>Notification Emails (CC) <span class="hint">(optional — one per line, or separated by commas)</span></label>
+            <textarea name="notification_emails" class="form-control" rows="3" placeholder="sales@ruwanpuragems.com&#10;owner@gmail.com"><?= e(setting('notification_emails')) ?></textarea>
+            <p class="hint" style="margin-top:6px;">New orders and contact form messages are emailed to the Admin Email <strong>and</strong> every address listed here.</p>
         </div>
     </div>
 
