@@ -64,6 +64,7 @@ function send_order_placed_email($order, $items)
                . "Customer: {$order['customer_name']}\n"
                . "Email: {$order['customer_email']}\n"
                . (!empty($order['customer_phone']) ? "Phone: {$order['customer_phone']}\n" : '')
+               . (!empty($order['customer_wechat']) ? "WeChat ID: {$order['customer_wechat']}\n" : '')
                . (!empty($order['customer_country']) ? "Country: {$order['customer_country']}\n" : '')
                . ($shipTo !== '' ? "Ship to: $shipTo\n" : '')
                . "\nItems:\n" . order_items_summary_text($items) . "\n\n"

@@ -86,6 +86,10 @@ require_once __DIR__ . '/layout-top.php';
         <div class="form-group"><label>Phone</label><p><?= e($customer['phone'] ?: '—') ?></p></div>
     </div>
     <div class="form-row">
+        <div class="form-group"><label>WeChat ID</label><p><?= e(($customer['wechat_id'] ?? '') ?: '—') ?></p></div>
+        <div class="form-group"></div>
+    </div>
+    <div class="form-row">
         <div class="form-group"><label>Country</label><p><?= e($customer['country'] ?: '—') ?></p></div>
         <div class="form-group"><label>Joined</label><p><?= e(date('M j, Y', strtotime($customer['created_at']))) ?></p></div>
     </div>

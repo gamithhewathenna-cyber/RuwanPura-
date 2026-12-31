@@ -32,6 +32,9 @@ function place_order($customerId, array $cartItems, array $addressSnapshot, $pay
         return ['errors' => ['Your session has expired. Please log in again.']];
     }
 
+    // Before the transaction: adding the WeChat column (first use only) commits implicitly
+    $hasWechat = ensure_wechat_columns();
+
     $pdo = db();
     $pdo->beginTransaction();
 
@@ -148,6 +151,18 @@ function place_order($customerId, array $cartItems, array $addressSnapshot, $pay
         }
 
         $pdo->commit();
+
+        // Copy the customer's WeChat ID onto the order (like phone/address snapshots)
+        if ($hasWechat) {
+            $wechat = trim((string) ($addressSnapshot['wechat_id'] ?? ($customer['wechat_id'] ?? '')));
+            if ($wechat !== '') {
+                try {
+                    $pdo->prepare("UPDATE orders SET customer_wechat = ? WHERE id = ?")->execute([mb_substr($wechat, 0, 100), $orderId]);
+                } catch (Exception $e) {
+                    error_log('Could not store WeChat ID on order ' . $orderId . ': ' . $e->getMessage()); // order itself is placed
+                }
+            }
+        }
 
         return ['id' => $orderId, 'order_number' => $orderNumber];
     } catch (Exception $e) {

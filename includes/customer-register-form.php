@@ -22,6 +22,13 @@ $old = $old ?? [];
         <input type="text" name="phone" value="<?= e($old['phone'] ?? '') ?>">
     </div>
     <div class="form-field">
+        <label>WeChat ID</label>
+        <input type="text" name="wechat_id" value="<?= e($old['wechat_id'] ?? '') ?>" maxlength="100" required
+               autocomplete="off" spellcheck="false" placeholder="Your WeChat ID">
+    </div>
+</div>
+<div class="form-row-2">
+    <div class="form-field">
         <label>Country</label>
         <input type="text" name="country" value="<?= e($old['country'] ?? '') ?>">
     </div>

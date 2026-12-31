@@ -329,6 +329,7 @@ CREATE TABLE IF NOT EXISTS `customers` (
   `email` VARCHAR(190) NOT NULL,
   `password_hash` VARCHAR(255) NOT NULL,
   `phone` VARCHAR(60) DEFAULT NULL,
+  `wechat_id` VARCHAR(100) DEFAULT NULL,
   `country` VARCHAR(100) DEFAULT NULL,
   `billing_address_line1` VARCHAR(255) DEFAULT NULL,
   `billing_address_line2` VARCHAR(255) DEFAULT NULL,
@@ -362,6 +363,7 @@ CREATE TABLE IF NOT EXISTS `orders` (
   `customer_name` VARCHAR(150) NOT NULL,
   `customer_email` VARCHAR(190) NOT NULL,
   `customer_phone` VARCHAR(60) DEFAULT NULL,
+  `customer_wechat` VARCHAR(100) DEFAULT NULL,
   `customer_country` VARCHAR(100) DEFAULT NULL,
 
   `billing_address_line1` VARCHAR(255) DEFAULT NULL,

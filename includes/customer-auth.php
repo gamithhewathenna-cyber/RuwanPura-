@@ -115,6 +115,9 @@ function register_customer($data)
     if ($fullName === '') $errors[] = 'Please enter your full name.';
     if (!filter_var($email, FILTER_VALIDATE_EMAIL)) $errors[] = 'Please enter a valid email address.';
     if (strlen($password) < 6) $errors[] = 'Password must be at least 6 characters.';
+    $wechat = trim($data['wechat_id'] ?? '');
+    if ($wechat === '') $errors[] = 'Please enter your WeChat ID.';
+    elseif (mb_strlen($wechat) > 100) $errors[] = 'WeChat ID is too long.';
 
     if (!$errors) {
         $chk = db()->prepare("SELECT COUNT(*) FROM customers WHERE email = ?");
@@ -133,7 +136,10 @@ function register_customer($data)
         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)");
     $stmt->execute(customer_profile_params($data, $fullName, $email, $hash));
 
-    return ['id' => (int) db()->lastInsertId()];
+    $newId = (int) db()->lastInsertId();
+    save_customer_wechat($newId, $wechat);
+
+    return ['id' => $newId];
 }
 
 /* Update an existing customer's profile + address fields (not password/email). */
@@ -171,7 +177,20 @@ function save_customer_profile($customerId, $data)
         $customerId,
     ]);
 
+    if (array_key_exists('wechat_id', $data)) {
+        save_customer_wechat($customerId, $data['wechat_id']);
+    }
+
     $_SESSION['customer_name'] = $fullName;
+    return true;
+}
+
+/* Store a customer's WeChat ID (adds the column on first use; no-op if that fails). */
+function save_customer_wechat($customerId, $wechat)
+{
+    if (!ensure_wechat_columns()) return false;
+    $wechat = mb_substr(trim((string) $wechat), 0, 100);
+    db()->prepare("UPDATE customers SET wechat_id = ? WHERE id = ?")->execute([$wechat !== '' ? $wechat : null, (int) $customerId]);
     return true;
 }
 

@@ -1132,6 +1132,37 @@ function update_setting($key, $value)
 }
 
 /* ------------------------------------------------------------------ */
+/*  WeChat ID columns (self-installing schema change)                  */
+/* ------------------------------------------------------------------ */
+/* Makes sure customers.wechat_id and orders.customer_wechat exist, adding them
+   the first time they're needed (same change as sql/migration_wechat.sql), so
+   no manual SQL is required. Returns true when the columns are usable.
+   Must not be called inside a transaction: ALTER TABLE commits implicitly. */
+function ensure_wechat_columns()
+{
+    static $ok = null;
+    if ($ok !== null) return $ok;
+    if (setting('schema_wechat') === '1') return $ok = true;
+
+    try {
+        $cols = [
+            'customers' => ['wechat_id', "ADD COLUMN `wechat_id` VARCHAR(100) DEFAULT NULL AFTER `phone`"],
+            'orders'    => ['customer_wechat', "ADD COLUMN `customer_wechat` VARCHAR(100) DEFAULT NULL AFTER `customer_phone`"],
+        ];
+        foreach ($cols as $table => [$col, $ddl]) {
+            if (!db()->query("SHOW COLUMNS FROM `$table` LIKE '$col'")->fetch()) {
+                db()->exec("ALTER TABLE `$table` $ddl");
+            }
+        }
+        update_setting('schema_wechat', '1');
+        return $ok = true;
+    } catch (PDOException $e) {
+        error_log('ensure_wechat_columns failed: ' . $e->getMessage() . ' — run sql/migration_wechat.sql in phpMyAdmin');
+        return $ok = false;
+    }
+}
+
+/* ------------------------------------------------------------------ */
 /*  Site-wide maintenance gate                                         */
 /* ------------------------------------------------------------------ */
 /* True when the running script lives in the admin/ folder, which must stay
