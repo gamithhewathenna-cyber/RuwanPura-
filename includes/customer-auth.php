@@ -19,22 +19,65 @@ function require_customer()
     }
 }
 
-function attempt_customer_login($email, $password)
+/* Check an email + password without logging in. Returns the customer row or false. */
+function check_customer_credentials($email, $password)
 {
     $stmt = db()->prepare("SELECT * FROM customers WHERE email = ? LIMIT 1");
     $stmt->execute([$email]);
     $customer = $stmt->fetch();
-    if ($customer && password_verify($password, $customer['password_hash'])) {
-        $_SESSION['customer_id']    = $customer['id'];
-        $_SESSION['customer_name']  = $customer['full_name'];
-        $_SESSION['customer_email'] = $customer['email'];
-        if (password_needs_rehash($customer['password_hash'], PASSWORD_DEFAULT)) {
-            $newHash = password_hash($password, PASSWORD_DEFAULT);
-            db()->prepare("UPDATE customers SET password_hash = ? WHERE id = ?")->execute([$newHash, $customer['id']]);
-        }
-        return true;
+    if (!$customer || !password_verify($password, $customer['password_hash'])) {
+        return false;
     }
-    return false;
+    if (password_needs_rehash($customer['password_hash'], PASSWORD_DEFAULT)) {
+        db()->prepare("UPDATE customers SET password_hash = ? WHERE id = ?")
+            ->execute([password_hash($password, PASSWORD_DEFAULT), $customer['id']]);
+    }
+    return $customer;
+}
+
+/* Start the logged-in customer session for a customer row (or id). */
+function login_customer_session($customer)
+{
+    if (!is_array($customer)) {
+        $stmt = db()->prepare("SELECT * FROM customers WHERE id = ? LIMIT 1");
+        $stmt->execute([(int) $customer]);
+        $customer = $stmt->fetch();
+        if (!$customer) return false;
+    }
+    session_regenerate_id(true);
+    $_SESSION['customer_id']    = $customer['id'];
+    $_SESSION['customer_name']  = $customer['full_name'];
+    $_SESSION['customer_email'] = $customer['email'];
+    return true;
+}
+
+/* Password-only login (kept for compatibility; login pages add the OTP step). */
+function attempt_customer_login($email, $password)
+{
+    $customer = check_customer_credentials($email, $password);
+    return $customer ? login_customer_session($customer) : false;
+}
+
+/* Shared password step for account/login.php and checkout.php.
+   $returnTo is where to send the customer once fully signed in.
+   Redirects and exits on success; returns an error message otherwise. */
+function begin_customer_login($email, $password, $returnTo)
+{
+    require_once __DIR__ . '/otp.php';
+    $customer = check_customer_credentials($email, $password);
+    if (!$customer) return 'Invalid email or password.';
+
+    if (!otp_enabled('customer')) {
+        login_customer_session($customer);
+        set_flash('success', 'Welcome back, ' . $customer['full_name'] . '.');
+        header('Location: ' . $returnTo);
+        exit;
+    }
+    if (otp_start('customer', $customer['id'], $customer['email'], $customer['full_name'], ['return' => $returnTo])) {
+        header('Location: ' . BASE_URL . 'account/login-verify.php');
+        exit;
+    }
+    return 'We could not email your verification code right now. Please try again in a few minutes or contact us.';
 }
 
 function logout_customer()

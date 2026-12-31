@@ -12,12 +12,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (verify_csrf()) {
         $email = trim($_POST['email'] ?? '');
         $pass  = $_POST['password'] ?? '';
-        if (attempt_customer_login($email, $pass)) {
-            header('Location: ' . BASE_URL . 'account/index.php');
-            exit;
-        } else {
-            set_flash('error', 'Invalid email or password.');
-        }
+        // Redirects on success (to the code page when OTP is on)
+        set_flash('error', begin_customer_login($email, $pass, BASE_URL . 'account/index.php'));
     }
 }
 $flash = get_flash();

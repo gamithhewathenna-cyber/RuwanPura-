@@ -15,11 +15,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($action === 'login') {
         $email = trim($_POST['email'] ?? '');
         $pass  = $_POST['password'] ?? '';
-        if (attempt_customer_login($email, $pass)) {
-            set_flash('success', 'Welcome back, ' . $_SESSION['customer_name'] . '.');
-        } else {
-            set_flash('error', 'Invalid email or password.');
-        }
+        // Redirects on success (via the code page when OTP is on, then back here)
+        set_flash('error', begin_customer_login($email, $pass, BASE_URL . 'checkout.php'));
         header('Location: ' . BASE_URL . 'checkout.php');
         exit;
     }

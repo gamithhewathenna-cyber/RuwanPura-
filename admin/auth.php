@@ -13,26 +13,44 @@ function require_admin()
     }
 }
 
-/* Attempt login */
-function attempt_login($email, $password)
+/* Check an email + password without logging in. Returns the admin row or false. */
+function check_admin_credentials($email, $password)
 {
     $stmt = db()->prepare("SELECT * FROM admins WHERE email = ? LIMIT 1");
     $stmt->execute([$email]);
     $admin = $stmt->fetch();
-    if ($admin && password_verify($password, $admin['password_hash'])) {
-        $_SESSION['admin_id']    = $admin['id'];
-        $_SESSION['admin_name']  = $admin['name'];
-        $_SESSION['admin_email'] = $admin['email'];
-        $_SESSION['admin_role']  = $admin['role'] ?? 'admin'; // fallback for pre-migration accounts
-        // rehash if needed
-        if (password_needs_rehash($admin['password_hash'], PASSWORD_DEFAULT)) {
-            $newHash = password_hash($password, PASSWORD_DEFAULT);
-            $up = db()->prepare("UPDATE admins SET password_hash = ? WHERE id = ?");
-            $up->execute([$newHash, $admin['id']]);
-        }
-        return true;
+    if (!$admin || !password_verify($password, $admin['password_hash'])) {
+        return false;
     }
-    return false;
+    if (password_needs_rehash($admin['password_hash'], PASSWORD_DEFAULT)) {
+        db()->prepare("UPDATE admins SET password_hash = ? WHERE id = ?")
+            ->execute([password_hash($password, PASSWORD_DEFAULT), $admin['id']]);
+    }
+    return $admin;
+}
+
+/* Start the logged-in admin session for an admin row (or id). */
+function login_admin_session($admin)
+{
+    if (!is_array($admin)) {
+        $stmt = db()->prepare("SELECT * FROM admins WHERE id = ? LIMIT 1");
+        $stmt->execute([(int) $admin]);
+        $admin = $stmt->fetch();
+        if (!$admin) return false;
+    }
+    session_regenerate_id(true);
+    $_SESSION['admin_id']    = $admin['id'];
+    $_SESSION['admin_name']  = $admin['name'];
+    $_SESSION['admin_email'] = $admin['email'];
+    $_SESSION['admin_role']  = $admin['role'] ?? 'admin'; // fallback for pre-migration accounts
+    return true;
+}
+
+/* Password-only login (kept for compatibility; the login page adds the OTP step). */
+function attempt_login($email, $password)
+{
+    $admin = check_admin_credentials($email, $password);
+    return $admin ? login_admin_session($admin) : false;
 }
 
 function logout_admin()

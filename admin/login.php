@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/auth.php';
+require_once __DIR__ . '/../includes/otp.php';
 
 // already logged in?
 if (!empty($_SESSION['admin_id'])) {
@@ -11,11 +12,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (verify_csrf()) {
         $email = trim($_POST['email'] ?? '');
         $pass  = $_POST['password'] ?? '';
-        if (attempt_login($email, $pass)) {
+        $admin = check_admin_credentials($email, $pass);
+        if (!$admin) {
+            set_flash('error', 'Invalid email or password.');
+        } elseif (!otp_enabled('admin')) {
+            login_admin_session($admin);
             header('Location: ' . BASE_URL . 'admin/index.php');
             exit;
+        } elseif (otp_start('admin', $admin['id'], $admin['email'], $admin['name'])) {
+            header('Location: ' . BASE_URL . 'admin/login-verify.php');
+            exit;
         } else {
-            set_flash('error', 'Invalid email or password.');
+            set_flash('error', 'Your password is correct, but the verification code could not be emailed (' . mail_last_error()
+                . '). Check the email settings, or add define(\'OTP_DISABLED\', true); to config/config.php to sign in without a code.');
         }
     }
 }

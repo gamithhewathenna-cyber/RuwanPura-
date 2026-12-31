@@ -79,6 +79,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         // Search engine indexing
         update_setting('noindex_site', isset($_POST['noindex_site']) ? '1' : '0');
 
+        // Login verification (email OTP)
+        update_setting('otp_admin', isset($_POST['otp_admin']) ? '1' : '0');
+        update_setting('otp_customer', isset($_POST['otp_customer']) ? '1' : '0');
+
         if ($ccBad) {
             set_flash('error', 'Settings saved, but these notification emails were not valid and were removed: ' . implode(', ', $ccBad));
         } else {
@@ -98,6 +102,7 @@ $settingsTabs = [
     'email'         => 'Email Sending',
     'maintenance'   => 'Maintenance',
     'seo'           => 'Search Engines',
+    'security'      => 'Security',
 ];
 ?>
 
@@ -273,6 +278,32 @@ $settingsTabs = [
             </label>
             <p class="hint" style="margin-top:8px;">Turn this <strong>off</strong> once the site is ready to go live and you want it to appear in Google search results.</p>
         </div>
+    </div>
+
+    <div class="card" data-panel="security">
+        <h2>Login Verification (Email OTP)</h2>
+        <p class="card-sub">After entering the correct password, the person must also enter a 6-digit code emailed to their registered address. The code expires in 10 minutes.</p>
+
+        <?php if (defined('OTP_DISABLED') && OTP_DISABLED): ?>
+            <div class="flash error">OTP is switched off by <code>OTP_DISABLED</code> in config/config.php — the options below have no effect until that line is removed.</div>
+        <?php endif; ?>
+
+        <div class="form-group">
+            <label class="switch-label">
+                <input type="checkbox" name="otp_admin" value="1" <?= setting('otp_admin', '1') === '1' ? 'checked' : '' ?>>
+                Require an email code for <strong>&nbsp;admin&nbsp;</strong> logins
+            </label>
+        </div>
+        <div class="form-group">
+            <label class="switch-label">
+                <input type="checkbox" name="otp_customer" value="1" <?= setting('otp_customer', '1') === '1' ? 'checked' : '' ?>>
+                Require an email code for <strong>&nbsp;customer&nbsp;</strong> logins
+            </label>
+        </div>
+        <p class="hint">
+            Make sure <strong>Send Test Email</strong> (Email Sending tab) works before relying on this — no email means no code.
+            If you are ever locked out, add <code>define('OTP_DISABLED', true);</code> to config/config.php through cPanel File Manager to sign in with the password only.
+        </p>
     </div>
 
     <button type="submit" class="btn btn-primary">Save All Settings</button>
