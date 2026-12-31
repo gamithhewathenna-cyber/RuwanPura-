@@ -214,6 +214,23 @@
             });
         });
 
+        /* Cart page "You May Also Like": hide stones already in the cart, show the
+           first few that remain, and hide the whole section if none are left. */
+        function refreshSuggestions() {
+            var box = document.getElementById('cartSuggestions');
+            if (!box) return;
+            var inCart = getCart().map(function (i) { return String(i.id); });
+            var max = parseInt(box.getAttribute('data-show'), 10) || 4;
+            var shown = 0;
+            box.querySelectorAll('.product-card[data-id]').forEach(function (card) {
+                var show = shown < max && inCart.indexOf(card.getAttribute('data-id')) === -1;
+                card.style.display = show ? '' : 'none';
+                if (show) shown++;
+            });
+            box.style.display = shown ? '' : 'none';
+        }
+        refreshSuggestions();
+
         /* Cart page rendering (cart.php only — checkout.php has its own
            #checkoutEmpty/#checkoutWrap ids and renders itself via checkout.js) */
         var empty = document.getElementById('cartEmpty');
@@ -234,6 +251,7 @@
             renderList('#cartItems', {
                 removable: true,
                 onChange: function (items) {
+                    refreshSuggestions(); // a removed stone can now be suggested again
                     if (!items.length) {
                         if (empty) empty.style.display = 'block';
                         if (wrap) wrap.style.display = 'none';

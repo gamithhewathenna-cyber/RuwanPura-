@@ -551,6 +551,24 @@ function get_product_images($productId)
     return $stmt->fetchAll();
 }
 
+/* "You may also like" candidates for the cart page: a random mix of in-stock
+   gemstones. The cart itself lives in the browser, so cart.js hides any that
+   are already in the cart and shows the first few that remain. */
+function get_suggested_products($limit = 12)
+{
+    $limit = max(1, (int) $limit);
+    try {
+        return db()->query("SELECT p.*,
+                (SELECT image FROM product_images WHERE product_id = p.id ORDER BY is_primary DESC, sort_order, id LIMIT 1) AS thumb
+            FROM products p
+            WHERE p.is_active = 1 AND p.status = 'available'
+            ORDER BY RAND()
+            LIMIT $limit")->fetchAll();
+    } catch (PDOException $e) {
+        return [];
+    }
+}
+
 /* "You May Also Like" — same-category gemstones first, topped up with other latest active products */
 function get_related_products($product, $limit = 4)
 {
