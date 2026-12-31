@@ -14,6 +14,15 @@ define('DB_USER', '');
 define('DB_PASS', '');
 define('DB_CHARSET', 'utf8mb4');
 
+// ---- Outgoing email (SMTP) — optional; if set, overrides Admin -> Website Settings ----
+// define('SMTP_HOST', 'mail.example.com');
+// define('SMTP_PORT', 465);
+// define('SMTP_SECURE', 'ssl');              // ssl (465) | tls (587) | none
+// define('SMTP_USER', 'website@example.com');
+// define('SMTP_PASS', '');
+// define('MAIL_FROM_EMAIL', 'website@example.com');
+// define('MAIL_FROM_NAME', 'Your Site');
+
 // ---- Site paths ----
 // BASE_URL: '/' for domain root, or '/subfolder/' if in a subdirectory.
 // Keep the trailing slash.

@@ -17,10 +17,31 @@ function mail_last_error()
     return $GLOBALS['mail_last_error'];
 }
 
+/* True when config.php defines the SMTP account (it then wins over the
+   admin Website Settings values, and keeps the password out of the database). */
+function smtp_from_config()
+{
+    return defined('SMTP_HOST') && SMTP_HOST !== '';
+}
+
 function mail_settings()
 {
     $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
     $host = preg_replace('/^www\./i', '', $host);
+
+    if (smtp_from_config()) {
+        $user = defined('SMTP_USER') ? SMTP_USER : '';
+        return [
+            'host'       => SMTP_HOST,
+            'port'       => defined('SMTP_PORT') ? (int) SMTP_PORT : 465,
+            'secure'     => defined('SMTP_SECURE') ? SMTP_SECURE : 'ssl',
+            'user'       => $user,
+            'pass'       => defined('SMTP_PASS') ? SMTP_PASS : '',
+            'from_email' => (defined('MAIL_FROM_EMAIL') && MAIL_FROM_EMAIL !== '') ? MAIL_FROM_EMAIL : ($user ?: 'no-reply@' . $host),
+            'from_name'  => (defined('MAIL_FROM_NAME') && MAIL_FROM_NAME !== '') ? MAIL_FROM_NAME : setting('site_name', 'Ruwanpura Gems'),
+        ];
+    }
+
     return [
         'host'       => trim(setting('smtp_host')),
         'port'       => (int) (setting('smtp_port') ?: 465),

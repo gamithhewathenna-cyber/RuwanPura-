@@ -167,6 +167,12 @@ require_once __DIR__ . '/layout-top.php';
             cPanel → <strong>Email Accounts</strong> (e.g. <code>no-reply@ruwanpuragems.com</code>) and enter its details here.
             Leave the host empty to use the server's basic mail function instead (often lands in spam).
         </p>
+        <?php require_once __DIR__ . '/../includes/mailer.php'; if (smtp_from_config()): $mcfg = mail_settings(); ?>
+            <div class="flash success">
+                Email is configured in config/config.php — sending as <strong><?= e($mcfg['from_email']) ?></strong>
+                via <?= e($mcfg['host']) ?>:<?= (int) $mcfg['port'] ?>. The fields below are ignored while that is set.
+            </div>
+        <?php endif; ?>
 
         <div class="form-group">
             <label>SMTP Host <span class="hint">(cPanel: usually mail.yourdomain.com)</span></label>
