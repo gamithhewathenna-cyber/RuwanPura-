@@ -16,7 +16,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'test_
             : 'Test email failed: ' . mail_last_error());
         $_SESSION['mail_test_log'] = mail_transcript();
     }
-    header('Location: ' . $_SERVER['PHP_SELF'] . '#test-email');
+    header('Location: ' . $_SERVER['PHP_SELF'] . '#email');
     exit;
 }
 
@@ -85,17 +85,33 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             set_flash('success', 'Settings saved successfully.');
         }
     }
-    header('Location: ' . $_SERVER['PHP_SELF']);
+    $tab = preg_replace('/[^a-z]/', '', (string) ($_POST['active_tab'] ?? ''));
+    header('Location: ' . $_SERVER['PHP_SELF'] . ($tab !== '' ? '#' . $tab : ''));
     exit;
 }
 
 require_once __DIR__ . '/layout-top.php';
+
+$settingsTabs = [
+    'branding'      => 'Branding',
+    'notifications' => 'Notifications',
+    'email'         => 'Email Sending',
+    'maintenance'   => 'Maintenance',
+    'seo'           => 'Search Engines',
+];
 ?>
 
-<form method="post" enctype="multipart/form-data">
-    <?= csrf_field() ?>
+<div class="home-tabs settings-tabs">
+    <?php foreach ($settingsTabs as $tabKey => $tabLabel): ?>
+        <a href="#<?= $tabKey ?>" class="home-tab" data-tab="<?= $tabKey ?>"><?= e($tabLabel) ?></a>
+    <?php endforeach; ?>
+</div>
 
-    <div class="card">
+<form method="post" enctype="multipart/form-data" id="settings-form">
+    <?= csrf_field() ?>
+    <input type="hidden" name="active_tab" value="branding">
+
+    <div class="card" data-panel="branding">
         <h2>Branding</h2>
         <p class="card-sub">Your website logo and name.</p>
 
@@ -139,7 +155,7 @@ require_once __DIR__ . '/layout-top.php';
         </div>
     </div>
 
-    <div class="card">
+    <div class="card" data-panel="branding">
         <h2>Colour Theme</h2>
         <p class="card-sub">These colours are applied across the website automatically.</p>
 
@@ -167,7 +183,7 @@ require_once __DIR__ . '/layout-top.php';
         </div>
     </div>
 
-    <div class="card">
+    <div class="card" data-panel="notifications">
         <h2>Contact / Admin Email</h2>
         <p class="card-sub">The main administrative email address for the website.</p>
         <div class="form-group">
@@ -181,7 +197,7 @@ require_once __DIR__ . '/layout-top.php';
         </div>
     </div>
 
-    <div class="card" id="email-sending">
+    <div class="card" id="email-sending" data-panel="email">
         <h2>Email Sending (SMTP)</h2>
         <p class="card-sub">
             Used for password resets, order emails and contact form messages. Create a mailbox in
@@ -229,7 +245,7 @@ require_once __DIR__ . '/layout-top.php';
         <p class="hint">Save the settings first, then use <strong>Send Test Email</strong> at the bottom of this page.</p>
     </div>
 
-    <div class="card">
+    <div class="card" data-panel="maintenance">
         <h2>Maintenance Mode</h2>
         <p class="card-sub">Temporarily take the public website offline while you make changes. Logged-in admins can still browse the site normally.</p>
 
@@ -246,7 +262,7 @@ require_once __DIR__ . '/layout-top.php';
         </div>
     </div>
 
-    <div class="card">
+    <div class="card" data-panel="seo">
         <h2>Search Engine Visibility</h2>
         <p class="card-sub">Control whether Google and other search engines are allowed to index this website.</p>
 
@@ -262,8 +278,9 @@ require_once __DIR__ . '/layout-top.php';
     <button type="submit" class="btn btn-primary">Save All Settings</button>
 </form>
 
-<form method="post" class="card" id="test-email" style="margin-top:24px;">
+<form method="post" class="card" id="test-email" data-panel="email" style="margin-top:24px;">
     <?= csrf_field() ?>
+    <input type="hidden" name="active_tab" value="email">
     <input type="hidden" name="action" value="test_email">
     <h2>Send Test Email</h2>
     <p class="card-sub">Checks the saved email settings by sending a test message.</p>
@@ -281,5 +298,38 @@ require_once __DIR__ . '/layout-top.php';
         <?php unset($_SESSION['mail_test_log']); ?>
     <?php endif; ?>
 </form>
+
+<script>
+/* Settings tabs: one form, sections shown per tab. "Save All Settings" still
+   saves every tab; the open tab is remembered across the save via the URL hash. */
+(function () {
+    var tabs   = document.querySelectorAll('.settings-tabs .home-tab');
+    var panels = document.querySelectorAll('[data-panel]');
+    var keys   = Array.prototype.map.call(tabs, function (t) { return t.dataset.tab; });
+
+    function show(key) {
+        if (keys.indexOf(key) === -1) key = keys[0];
+        tabs.forEach(function (t) { t.classList.toggle('active', t.dataset.tab === key); });
+        panels.forEach(function (p) { p.style.display = p.dataset.panel === key ? '' : 'none'; });
+        document.querySelectorAll('input[name="active_tab"]').forEach(function (i) {
+            if (i.closest('#settings-form')) i.value = key;
+        });
+        if (history.replaceState) history.replaceState(null, '', '#' + key);
+    }
+
+    tabs.forEach(function (t) {
+        t.addEventListener('click', function (e) { e.preventDefault(); show(t.dataset.tab); });
+    });
+
+    // If the browser blocks saving because a field on a hidden tab is invalid,
+    // jump to that tab so the problem is visible.
+    document.getElementById('settings-form').addEventListener('invalid', function (e) {
+        var panel = e.target.closest('[data-panel]');
+        if (panel && panel.style.display === 'none') show(panel.dataset.panel);
+    }, true);
+
+    show(location.hash.replace('#', ''));
+})();
+</script>
 
 <?php require_once __DIR__ . '/layout-bottom.php'; ?>
