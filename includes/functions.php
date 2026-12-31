@@ -1112,3 +1112,22 @@ function update_setting($key, $value)
                            ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)");
     $stmt->execute([$key, $value]);
 }
+
+/* ------------------------------------------------------------------ */
+/*  Site-wide maintenance gate                                         */
+/* ------------------------------------------------------------------ */
+/* True when the running script lives in the admin/ folder, which must stay
+   reachable during maintenance so an admin can log in and turn it off. */
+function is_admin_area_request()
+{
+    $script = str_replace('\\', '/', (string) ($_SERVER['SCRIPT_FILENAME'] ?? ''));
+    $admin  = str_replace('\\', '/', ROOT_PATH) . '/admin/';
+    return $script !== '' && strpos($script, $admin) === 0;
+}
+
+// Every public PHP entry point (pages, AJAX endpoints, sitemap, logout...)
+// loads this file, so gating here means maintenance mode shows only the
+// maintenance page to visitors. Logged-in admins still see the full site.
+if (PHP_SAPI !== 'cli' && !is_admin_area_request()) {
+    maybe_show_maintenance_page();
+}
