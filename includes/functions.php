@@ -1174,6 +1174,11 @@ function is_admin_area_request()
     return $script !== '' && strpos($script, $admin) === 0;
 }
 
+// "Remember me for 30 days": sign returning browsers back in before the
+// maintenance gate below, so a remembered admin still sees the full site.
+require_once __DIR__ . '/remember.php';
+remember_bootstrap();
+
 // Every public PHP entry point (pages, AJAX endpoints, sitemap, logout...)
 // loads this file, so gating here means maintenance mode shows only the
 // maintenance page to visitors. Logged-in admins still see the full site.

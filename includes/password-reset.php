@@ -74,5 +74,6 @@ function complete_password_reset($type, $userId, $new, $confirm)
     $table = password_reset_table($type);
     db()->prepare("UPDATE $table SET password_hash = ?, reset_token = NULL, reset_expires = NULL WHERE id = ?")
         ->execute([password_hash($new, PASSWORD_DEFAULT), (int) $userId]);
+    remember_revoke_all($type === 'admin' ? 'admin' : 'customer', $userId); // sign out remembered browsers
     return '';
 }

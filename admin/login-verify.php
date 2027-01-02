@@ -23,6 +23,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } else {
             $res = otp_verify('admin', $_POST['code'] ?? '');
             if (!empty($res['ok']) && login_admin_session($res['user_id'])) {
+                if (!empty($res['extra']['remember'])) remember_issue('admin', $res['user_id']);
                 header('Location: ' . BASE_URL . 'admin/index.php');
                 exit;
             }

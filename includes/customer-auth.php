@@ -61,7 +61,7 @@ function attempt_customer_login($email, $password)
 /* Shared password step for account/login.php and checkout.php.
    $returnTo is where to send the customer once fully signed in.
    Redirects and exits on success; returns an error message otherwise. */
-function begin_customer_login($email, $password, $returnTo)
+function begin_customer_login($email, $password, $returnTo, $remember = false)
 {
     require_once __DIR__ . '/otp.php';
     $customer = check_customer_credentials($email, $password);
@@ -69,11 +69,12 @@ function begin_customer_login($email, $password, $returnTo)
 
     if (!otp_enabled('customer')) {
         login_customer_session($customer);
+        if ($remember) remember_issue('customer', $customer['id']);
         set_flash('success', 'Welcome back, ' . $customer['full_name'] . '.');
         header('Location: ' . $returnTo);
         exit;
     }
-    if (otp_start('customer', $customer['id'], $customer['email'], $customer['full_name'], ['return' => $returnTo])) {
+    if (otp_start('customer', $customer['id'], $customer['email'], $customer['full_name'], ['return' => $returnTo, 'remember' => $remember ? 1 : 0])) {
         header('Location: ' . BASE_URL . 'account/login-verify.php');
         exit;
     }
@@ -82,6 +83,7 @@ function begin_customer_login($email, $password, $returnTo)
 
 function logout_customer()
 {
+    remember_forget('customer'); // also forget this browser's "Remember me"
     unset($_SESSION['customer_id'], $_SESSION['customer_name'], $_SESSION['customer_email']);
     session_regenerate_id(true);
 }

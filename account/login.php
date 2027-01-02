@@ -17,7 +17,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             set_flash('error', $captchaErr);
         } else {
             // Redirects on success (to the code page when OTP is on)
-            set_flash('error', begin_customer_login($email, $pass, BASE_URL . 'account/index.php'));
+            set_flash('error', begin_customer_login($email, $pass, BASE_URL . 'account/index.php', !empty($_POST['remember'])));
         }
     }
 }
@@ -44,6 +44,12 @@ include __DIR__ . '/../includes/header.php';
                 <div class="form-field">
                     <label>Password</label>
                     <input type="password" name="password" required>
+                </div>
+                <div class="form-field">
+                    <label style="display:flex;align-items:center;gap:8px;font-weight:400;cursor:pointer;">
+                        <input type="checkbox" name="remember" value="1" style="width:auto;margin:0;">
+                        Remember me for 30 days
+                    </label>
                 </div>
                 <?= captcha_field('customer_login') ?>
                 <button type="submit" class="btn-dark" style="width:100%;">Log In</button>

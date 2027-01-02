@@ -60,6 +60,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             // Orders keep their own copy of the customer's name, email and address,
             // so order history stays intact for the business after deletion.
             db()->prepare("DELETE FROM customers WHERE id = ?")->execute([$id]);
+            remember_revoke_all('customer', $id);
             set_flash('success', 'Customer account for ' . $customer['full_name'] . ' (' . $customer['email'] . ') was deleted. Their past orders are kept.');
             $back = BASE_URL . 'admin/customers.php';
         }

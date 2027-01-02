@@ -33,6 +33,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } else {
             $res = otp_verify('customer', $_POST['code'] ?? '');
             if (!empty($res['ok']) && login_customer_session($res['user_id'])) {
+                if (!empty($res['extra']['remember'])) remember_issue('customer', $res['user_id']);
                 set_flash('success', 'Welcome back, ' . $_SESSION['customer_name'] . '.');
                 header('Location: ' . otp_safe_return($res['extra']['return'] ?? ''));
                 exit;

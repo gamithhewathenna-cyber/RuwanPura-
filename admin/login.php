@@ -21,9 +21,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             set_flash('error', 'Invalid email or password.');
         } elseif (!otp_enabled('admin')) {
             login_admin_session($admin);
+            if (!empty($_POST['remember'])) remember_issue('admin', $admin['id']);
             header('Location: ' . BASE_URL . 'admin/index.php');
             exit;
-        } elseif (otp_start('admin', $admin['id'], $admin['email'], $admin['name'])) {
+        } elseif (otp_start('admin', $admin['id'], $admin['email'], $admin['name'], ['remember' => !empty($_POST['remember']) ? 1 : 0])) {
             header('Location: ' . BASE_URL . 'admin/login-verify.php');
             exit;
         } else {
@@ -72,6 +73,12 @@ $flash = get_flash();
                         <svg class="eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a19.7 19.7 0 0 1 5.06-5.94M9.9 4.24A10.4 10.4 0 0 1 12 4c7 0 11 8 11 8a19.7 19.7 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><path d="M1 1l22 22"/></svg>
                     </button>
                 </div>
+            </div>
+            <div class="form-group">
+                <label style="display:flex;align-items:center;gap:8px;font-weight:400;cursor:pointer;">
+                    <input type="checkbox" name="remember" value="1" <?= !empty($_POST['remember']) ? 'checked' : '' ?>>
+                    Remember me for 30 days
+                </label>
             </div>
             <?= captcha_field('admin_login', 'admin') ?>
             <button type="submit" class="btn btn-primary btn-block">Sign In</button>

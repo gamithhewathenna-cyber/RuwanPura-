@@ -55,6 +55,7 @@ function attempt_login($email, $password)
 
 function logout_admin()
 {
+    remember_forget('admin'); // also forget this browser's "Remember me"
     unset($_SESSION['admin_id'], $_SESSION['admin_name'], $_SESSION['admin_email'], $_SESSION['admin_role']);
     session_regenerate_id(true);
 }

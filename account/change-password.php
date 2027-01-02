@@ -23,6 +23,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } else {
             $newHash = password_hash($new, PASSWORD_DEFAULT);
             db()->prepare("UPDATE customers SET password_hash = ? WHERE id = ?")->execute([$newHash, current_customer_id()]);
+            remember_after_own_password_change('customer', current_customer_id());
             set_flash('success', 'Password changed successfully.');
         }
     }

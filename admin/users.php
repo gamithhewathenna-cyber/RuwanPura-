@@ -56,6 +56,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             } else {
                 $hash = password_hash($new, PASSWORD_DEFAULT);
                 db()->prepare("UPDATE admins SET password_hash = ? WHERE id = ?")->execute([$hash, $id]);
+                if ($id === $myId) remember_after_own_password_change('admin', $id);
+                else remember_revoke_all('admin', $id);
                 set_flash('success', 'Password reset.');
             }
         }
@@ -65,6 +67,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 set_flash('error', "You can't delete your own account.");
             } else {
                 db()->prepare("DELETE FROM admins WHERE id = ?")->execute([$id]);
+                remember_revoke_all('admin', $id);
                 set_flash('success', 'Admin user removed.');
             }
         }
