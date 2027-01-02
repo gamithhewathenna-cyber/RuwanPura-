@@ -187,7 +187,10 @@ function smtp_send(array $cfg, $to, $message)
 {
     $secure = in_array($cfg['secure'], ['ssl', 'tls', 'none'], true) ? $cfg['secure'] : 'ssl';
     $remote = ($secure === 'ssl' ? 'ssl://' : 'tcp://') . $cfg['host'] . ':' . $cfg['port'];
-    $ctx    = stream_context_create(['ssl' => ['verify_peer' => true, 'verify_peer_name' => true, 'SNI_enabled' => true]]);
+    $ctx    = stream_context_create(['ssl' => [
+        'verify_peer' => true, 'verify_peer_name' => true, 'SNI_enabled' => true,
+        'peer_name'   => $cfg['host'], // certificate must match the SMTP host (also for STARTTLS)
+    ]]);
 
     $sock = @stream_socket_client($remote, $errno, $errstr, 20, STREAM_CLIENT_CONNECT, $ctx);
     if (!$sock) {
@@ -221,7 +224,11 @@ function smtp_send(array $cfg, $to, $message)
 
         if ($secure === 'tls') {
             $cmd('STARTTLS', 220);
-            if (!stream_socket_enable_crypto($sock, true, STREAM_CRYPTO_METHOD_TLS_CLIENT)) {
+            // Allow modern TLS explicitly (Gmail / Google Workspace need TLS 1.2+)
+            $method = STREAM_CRYPTO_METHOD_TLS_CLIENT;
+            if (defined('STREAM_CRYPTO_METHOD_TLSv1_2_CLIENT')) $method |= STREAM_CRYPTO_METHOD_TLSv1_2_CLIENT;
+            if (defined('STREAM_CRYPTO_METHOD_TLSv1_3_CLIENT')) $method |= STREAM_CRYPTO_METHOD_TLSv1_3_CLIENT;
+            if (!stream_socket_enable_crypto($sock, true, $method)) {
                 throw new Exception('Could not start TLS encryption with the SMTP server.');
             }
             $cmd("EHLO $helo", 250);
