@@ -75,6 +75,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         // Maintenance mode
         update_setting('maintenance_mode', isset($_POST['maintenance_mode']) ? '1' : '0');
         update_setting('maintenance_message', trim($_POST['maintenance_message'] ?? ''));
+        update_setting('launch_mode', isset($_POST['launch_mode']) ? '1' : '0');
 
         // Search engine indexing
         update_setting('noindex_site', isset($_POST['noindex_site']) ? '1' : '0');
@@ -267,6 +268,23 @@ $settingsTabs = [
         <div class="form-group">
             <label>Message shown to visitors</label>
             <textarea name="maintenance_message" class="form-control" rows="3"><?= e(setting('maintenance_message', "We're currently performing scheduled maintenance. Please check back soon.")) ?></textarea>
+        </div>
+
+        <hr style="border:0;border-top:1px solid #e5e7eb;margin:22px 0;">
+
+        <div class="form-group">
+            <label class="switch-label">
+                <input type="checkbox" name="launch_mode" value="1" <?= setting('launch_mode') === '1' ? 'checked' : '' ?>>
+                Website Launch Mode
+            </label>
+            <p class="hint" style="margin-top:8px;">
+                For the launch event. Turn this on (with maintenance mode on) and save, then open the launch page on the event screen.
+                Pressing <strong>Launch Website</strong> there turns maintenance mode off, so the website becomes public, and plays the gemstone unveiling.
+                Use <strong>Rehearse</strong> on that page to practise without changing anything.
+            </p>
+            <?php if (setting('launch_mode') === '1'): ?>
+                <a href="<?= BASE_URL ?>admin/launch.php" target="_blank" rel="noopener" class="btn btn-primary" style="margin-top:10px;display:inline-block;">Open Launch Page</a>
+            <?php endif; ?>
         </div>
     </div>
 
