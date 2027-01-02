@@ -1,12 +1,17 @@
 <?php
 /**
- * Website launch page — a full-screen (16:9) reveal for the launch event.
+ * Website launch page: a full-screen (16:9) reveal for the launch event.
  *
  * - Full administrators only (same permission as Website Settings).
  * - Available while "Website Launch Mode" is on (Settings → Maintenance).
  * - "Launch Website" turns maintenance mode off (site goes public), switches
- *   launch mode off, plays the gemstone unveiling and opens the live home page.
+ *   launch mode off, lifts the satin off the sapphire and opens the live home page.
  * - "Rehearse" plays the same animation without changing anything.
+ *
+ * Artwork: assets/images/launch/
+ *   plate.jpg  the event image without its heading and button (satin + sapphire)
+ *   bg.jpg     the same backdrop with the satin and stone removed
+ *   gem.png    the sapphire on its own (transparent), shown once unveiled
  */
 require_once __DIR__ . '/auth.php';
 require_admin();
@@ -39,6 +44,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $siteName    = setting('site_name', 'Ruwanpura Gems');
 $maintenance = setting('maintenance_mode') === '1';
+$img         = BASE_URL . 'assets/images/launch/';
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -49,7 +55,12 @@ $maintenance = setting('maintenance_mode') === '1';
 <title>Website Launch — <?= e($siteName) ?></title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,500;1,600&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+<?php if ($launchOn): ?>
+<link rel="preload" as="image" href="<?= $img ?>plate.jpg">
+<link rel="preload" as="image" href="<?= $img ?>gem.png">
+<link rel="preload" as="image" href="<?= $img ?>bg.jpg">
+<?php endif; ?>
 <style>
 :root {
     --W: min(100vw, calc(100vh * 16 / 9));   /* stage width: always 16:9, letterboxed */
@@ -59,8 +70,7 @@ $maintenance = setting('maintenance_mode') === '1';
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { height: 100%; overflow: hidden; }
 body {
-    background: radial-gradient(120% 90% at 50% -10%, #2a57b3 0%, #0f2f7d 28%, #071d55 55%, #030c2b 100%);
-    color: #fff; font-family: 'Poppins', sans-serif;
+    background: #040f33; color: #fff; font-family: 'Poppins', sans-serif;
     -webkit-font-smoothing: antialiased;
 }
 body.idle { cursor: none; }
@@ -68,34 +78,83 @@ body.idle { cursor: none; }
 .stage {
     position: absolute; left: 50%; top: 50%;
     width: var(--W); height: calc(var(--W) * 9 / 16);
-    transform: translate(-50%, -50%);
+    transform: translate(-50%, -50%); overflow: hidden;
 }
-.scene { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.layer { position: absolute; inset: 0; width: 100%; height: 100%; display: block; user-select: none; -webkit-user-drag: none; }
+
+/* ---------- photo layers (positions in % of the 1672 × 941 artwork) ---------- */
+#floor {
+    position: absolute; left: 0; right: 0; top: 76%; bottom: 0;
+    background:
+        radial-gradient(34% 30% at 50% 12%, rgba(70, 130, 255, .55), rgba(40, 90, 230, .18) 55%, transparent 75%),
+        linear-gradient(180deg, rgba(3, 10, 40, 0) 0%, rgba(3, 10, 40, .55) 30%, rgba(2, 7, 28, .85) 100%);
+}
+#rays { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transform-origin: 50% 60.8%; filter: blur(calc(var(--W) * .002)); }
+#gemGlow {
+    position: absolute; left: 50%; top: 60.8%; width: 46%; height: 62%;
+    transform: translate(-50%, -50%);
+    background: radial-gradient(closest-side, rgba(60, 120, 255, .7), rgba(40, 90, 240, .25) 55%, transparent);
+    filter: blur(calc(var(--W) * .01)); opacity: 0;
+}
+.gem-box { position: absolute; left: 34.39%; top: 41.98%; width: 31.34%; height: 37.83%; }
+#gemWrap { transform-origin: 50% 55%; }
+#gemWrap img { width: 100%; height: 100%; display: block; }
+#reflect {
+    position: absolute; left: 34.39%; top: 79.6%; width: 31.34%; height: 20%; overflow: hidden; opacity: 0;
+    -webkit-mask-image: linear-gradient(180deg, rgba(0,0,0,.5), transparent 75%);
+            mask-image: linear-gradient(180deg, rgba(0,0,0,.5), transparent 75%);
+}
+#reflect img { width: 100%; height: 189%; display: block; transform: scaleY(-1); transform-origin: 50% 50%; filter: blur(1.5px); }
+.sweep {
+    position: absolute; inset: 0; opacity: 0; mix-blend-mode: screen;
+    background: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, .6) 50%, transparent 62%) no-repeat;
+    background-size: 300% 100%; background-position: 120% 0;
+    -webkit-mask: url('<?= $img ?>gem.png') center / 100% 100% no-repeat;
+            mask: url('<?= $img ?>gem.png') center / 100% 100% no-repeat;
+}
+.twinkle {
+    position: absolute; width: 9%; aspect-ratio: 1; transform: translate(-50%, -50%) scale(0); opacity: 0;
+    background:
+        radial-gradient(closest-side, #fff 0%, rgba(255,255,255,.85) 12%, rgba(180,210,255,.0) 60%),
+        linear-gradient(90deg, transparent 47%, rgba(255,255,255,.95) 50%, transparent 53%),
+        linear-gradient(0deg, transparent 47%, rgba(255,255,255,.95) 50%, transparent 53%);
+    mix-blend-mode: screen; pointer-events: none;
+}
+/* the satin veil (the original image) */
+#plate {
+    -webkit-mask-image: linear-gradient(to top, transparent 0%, transparent 40%, #000 60%, #000 100%);
+            mask-image: linear-gradient(to top, transparent 0%, transparent 40%, #000 60%, #000 100%);
+    -webkit-mask-size: 100% 300%; mask-size: 100% 300%;
+    -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+    -webkit-mask-position: 0 0; mask-position: 0 0;
+}
+#edge {
+    position: absolute; left: -5%; right: -5%; height: 16%; top: 150%; transform: translateY(-50%);
+    background: radial-gradient(50% 50% at 50% 50%, rgba(190, 215, 255, .55), rgba(120, 165, 255, .18) 45%, transparent 72%);
+    mix-blend-mode: screen; pointer-events: none; opacity: 0;
+}
 
 /* ---------- Headings ---------- */
 .heading {
-    position: absolute; left: 0; right: 0; top: 7.5%;
+    position: absolute; left: 0; right: 0; top: 6.2%;
     text-align: center; pointer-events: none;
     transition: opacity .9s ease, transform 1.2s cubic-bezier(.2,.7,.2,1), filter .9s ease;
 }
 .heading .small {
-    font-weight: 400; letter-spacing: .01em;
-    font-size: calc(var(--W) * .031); line-height: 1.2; color: #f4f6ff;
+    font-weight: 400; font-size: calc(var(--W) * .0318); line-height: 1.25; color: #f6f7fb; letter-spacing: .002em;
 }
 .heading .big {
-    font-family: 'Cormorant Garamond', serif; font-style: italic; font-weight: 600;
-    font-size: calc(var(--W) * .072); line-height: 1.05; letter-spacing: -.005em;
-    margin-top: calc(var(--W) * .004);
-    text-shadow: 0 calc(var(--W) * .004) calc(var(--W) * .02) rgba(0, 8, 40, .35);
+    font-family: 'Playfair Display', serif; font-style: italic; font-weight: 500;
+    font-size: calc(var(--W) * .066); line-height: 1.12; letter-spacing: -.01em;
+    text-shadow: 0 calc(var(--W) * .003) calc(var(--W) * .016) rgba(0, 8, 40, .35);
 }
 .heading .big .gold {
     background: var(--gold-text); -webkit-background-clip: text; background-clip: text; color: transparent;
-    text-shadow: none; filter: drop-shadow(0 calc(var(--W) * .003) calc(var(--W) * .012) rgba(0, 8, 40, .4));
-    padding-right: .06em;
+    text-shadow: none; padding-right: .08em;
 }
 .heading .rule {
-    width: calc(var(--W) * .064); height: max(1px, calc(var(--W) * .0013));
-    margin: calc(var(--W) * .018) auto 0; background: var(--gold);
+    width: calc(var(--W) * .061); height: max(1px, calc(var(--W) * .0012));
+    margin: calc(var(--W) * .014) auto 0; background: var(--gold);
 }
 .heading.after { opacity: 0; transform: translateY(calc(var(--W) * .02)); filter: blur(6px); }
 .heading.before.out { opacity: 0; transform: translateY(calc(var(--W) * -.02)); filter: blur(6px); }
@@ -103,92 +162,72 @@ body.idle { cursor: none; }
 
 /* ---------- Launch button ---------- */
 .launch-btn {
-    position: absolute; left: 50%; top: 90%;
+    position: absolute; left: 50%; top: 88.6%;
     transform: translate(-50%, -50%);
-    width: calc(var(--W) * .28); height: calc(var(--W) * .053);
+    width: calc(var(--W) * .2775); height: calc(var(--W) * .0526);
     border: 0; border-radius: 999px; cursor: pointer;
-    display: flex; align-items: center; justify-content: center; gap: calc(var(--W) * .018);
-    padding-left: calc(var(--W) * .016);
+    display: flex; align-items: center; justify-content: center; gap: calc(var(--W) * .016);
+    padding-left: calc(var(--W) * .012);
     background: var(--gold); color: #0b1430;
-    font-family: 'Poppins', sans-serif; font-weight: 500; font-size: calc(var(--W) * .0185); letter-spacing: .005em;
+    font-family: 'Poppins', sans-serif; font-weight: 500; font-size: calc(var(--W) * .0182);
     box-shadow:
         0 0 0 max(1px, calc(var(--W) * .0008)) rgba(255, 240, 200, .55) inset,
         0 calc(var(--W) * -.003) calc(var(--W) * .006) rgba(120, 80, 20, .35) inset,
         0 calc(var(--W) * .008) calc(var(--W) * .03) rgba(0, 0, 0, .35),
         0 calc(var(--W) * .012) calc(var(--W) * .05) rgba(232, 190, 110, .28);
-    transition: transform .25s ease, box-shadow .25s ease, opacity .7s ease, filter .25s ease;
-    animation: breathe 3.2s ease-in-out infinite;
+    transition: transform .25s ease, opacity .7s ease, filter .25s ease;
 }
-.launch-btn::after {    /* soft golden glow on the floor under the button */
-    content: ''; position: absolute; left: 20%; right: 20%; bottom: -34%; height: 30%;
+.launch-btn::after {
+    content: ''; position: absolute; left: 22%; right: 22%; bottom: -30%; height: 26%;
     background: radial-gradient(50% 50% at 50% 50%, rgba(255, 214, 140, .55), transparent 70%);
     filter: blur(calc(var(--W) * .004)); pointer-events: none;
 }
 .launch-btn:hover { transform: translate(-50%, -50%) scale(1.03); filter: brightness(1.06); }
 .launch-btn:focus-visible { outline: max(2px, calc(var(--W) * .0015)) solid #fff3cf; outline-offset: calc(var(--W) * .004); }
 .launch-btn .play {
-    width: calc(var(--W) * .033); height: calc(var(--W) * .033); border-radius: 50%;
+    width: calc(var(--W) * .0335); height: calc(var(--W) * .0335); border-radius: 50%;
     background: #0b1430; display: grid; place-items: center; flex: none;
 }
-.launch-btn .play svg { width: 38%; height: 38%; margin-left: 10%; fill: #fff; }
-.launch-btn.pressed { transform: translate(-50%, -50%) scale(.96); animation: none; }
-.launch-btn.gone { opacity: 0; transform: translate(-50%, -30%) scale(.92); pointer-events: none; animation: none; }
-@keyframes breathe {
-    0%, 100% { box-shadow: 0 0 0 max(1px, calc(var(--W) * .0008)) rgba(255,240,200,.55) inset, 0 calc(var(--W) * -.003) calc(var(--W) * .006) rgba(120,80,20,.35) inset, 0 calc(var(--W) * .008) calc(var(--W) * .03) rgba(0,0,0,.35), 0 calc(var(--W) * .012) calc(var(--W) * .05) rgba(232,190,110,.22); }
-    50%      { box-shadow: 0 0 0 max(1px, calc(var(--W) * .0008)) rgba(255,240,200,.55) inset, 0 calc(var(--W) * -.003) calc(var(--W) * .006) rgba(120,80,20,.35) inset, 0 calc(var(--W) * .008) calc(var(--W) * .03) rgba(0,0,0,.35), 0 calc(var(--W) * .012) calc(var(--W) * .07) rgba(232,190,110,.45); }
-}
+.launch-btn .play svg { width: 36%; height: 36%; margin-left: 10%; fill: #fff; }
+.launch-btn.pressed { transform: translate(-50%, -50%) scale(.96); }
+.launch-btn.gone { opacity: 0; transform: translate(-50%, -30%) scale(.92); pointer-events: none; }
 
-/* ---------- Scene animation ---------- */
-#hood, #backDrape, #gemWrap, #rays, #gemGlow, #floorGlow { transform-box: view-box; }
-#hood      { transform-origin: 800px 330px; }
-#backDrape { transform-origin: 800px 760px; }
-#gemWrap   { transform-origin: 800px 555px; }
-#rays      { transform-origin: 800px 555px; opacity: 0; }
-#gemGlow   { transform-origin: 800px 555px; }
-
-.launching #hood {
-    animation: hoodLift 2.6s cubic-bezier(.55, .05, .3, 1) .15s forwards;
+/* ---------- Unveiling ---------- */
+.launching #plate { animation: unveil 2.8s cubic-bezier(.55, .05, .35, 1) .2s forwards; }
+@keyframes unveil {
+    to { -webkit-mask-position: 0 100%; mask-position: 0 100%; }
 }
-@keyframes hoodLift {
-    0%   { transform: none; opacity: 1; }
-    18%  { transform: translate(0, 14px) scale(1.01, .98); opacity: 1; }
-    100% { transform: translate(260px, -760px) rotate(14deg) scale(1.25, .7); opacity: 0; }
+.launching #edge { animation: edge 2.8s cubic-bezier(.55, .05, .35, 1) .2s forwards; }
+@keyframes edge {
+    0%   { top: 150%; opacity: 0; }
+    12%  { opacity: 1; }
+    85%  { opacity: 1; }
+    100% { top: -50%; opacity: 0; }
 }
-.launching #backDrape {
-    animation: drapeSink 2.8s cubic-bezier(.5, 0, .25, 1) .55s forwards;
-}
-@keyframes drapeSink {
-    0%   { transform: none; opacity: 1; }
-    100% { transform: translate(0, 150px) scale(1.35, .55); opacity: 0; }
-}
-.launching #gemWrap { animation: gemRise 3.4s cubic-bezier(.3, .6, .2, 1) .9s forwards; }
+.launching #gemWrap { animation: gemRise 3.6s cubic-bezier(.3, .6, .2, 1) 1.6s forwards; }
 @keyframes gemRise {
-    0%   { transform: none; }
-    100% { transform: translate(0, -28px) scale(1.1); }
+    0%   { transform: none; filter: brightness(1); }
+    45%  { filter: brightness(1.25) saturate(1.1); }
+    100% { transform: translateY(-3%) scale(1.07); filter: brightness(1.1) saturate(1.08); }
 }
-.launching #gemGlow { animation: glowUp 3s ease .9s forwards; }
-@keyframes glowUp {
-    0%   { opacity: .55; transform: scale(1); }
-    100% { opacity: 1;   transform: scale(1.6); }
-}
-.launching #rays { animation: raysIn 2.4s ease 1.4s forwards, spin 40s linear 1.4s infinite; }
-@keyframes raysIn { to { opacity: .55; } }
+.launching #reflect { animation: fadeIn 1.6s ease 1.8s forwards; }
+.launching #gemGlow { animation: glowUp 3s ease 1.4s forwards; }
+@keyframes glowUp { 0% { opacity: 0; } 100% { opacity: 1; } }
+.launching #rays { animation: raysIn 2.4s ease 2s forwards, spin 50s linear 2s infinite; }
+@keyframes raysIn { to { opacity: .38; } }
 @keyframes spin   { to { transform: rotate(360deg); } }
-.launching #floorGlow { animation: floorUp 3s ease 1s forwards; }
-@keyframes floorUp { to { opacity: 1; } }
-#floorGlow { opacity: .6; }
-
-/* sparkle on the facets once unveiled */
-.glint { opacity: 0; }
-.revealed .glint { animation: glint 2.8s ease-in-out infinite; }
-@keyframes glint { 0%, 100% { opacity: 0; } 45%, 55% { opacity: .85; } }
-#sweep { opacity: 0; }
-.revealed #sweep { animation: sweep 3.6s ease-in-out .2s infinite; }
+@keyframes fadeIn { to { opacity: 1; } }
+.revealed .sweep { animation: sweep 3.8s ease-in-out .3s infinite; }
 @keyframes sweep {
-    0%   { opacity: 0;  transform: translateX(-560px); }
-    15%  { opacity: .9; }
-    60%  { opacity: .9; }
-    100% { opacity: 0;  transform: translateX(560px); }
+    0%   { opacity: 0; background-position: 120% 0; }
+    15%  { opacity: 1; }
+    70%  { opacity: 1; }
+    100% { opacity: 0; background-position: -20% 0; }
+}
+.revealed .twinkle { animation: twinkle 2.6s ease-in-out infinite; }
+@keyframes twinkle {
+    0%, 100% { opacity: 0; transform: translate(-50%, -50%) scale(0) rotate(0deg); }
+    40%, 55% { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(20deg); }
 }
 
 /* ambient dust */
@@ -204,10 +243,8 @@ body.idle { cursor: none; }
     85%  { opacity: var(--o, .5); }
     100% { transform: translateY(calc(var(--W) * -.2)); opacity: 0; }
 }
-
-/* sparks burst */
 .spark {
-    position: absolute; left: 50%; top: 61.6%; border-radius: 50%; pointer-events: none;
+    position: absolute; left: 50%; top: 60.8%; border-radius: 50%; pointer-events: none;
     background: radial-gradient(circle, #fff 0%, #d9e6ff 35%, rgba(120,170,255,0) 70%);
 }
 
@@ -253,7 +290,7 @@ body.idle .controls, .launching .controls { opacity: 0; pointer-events: none; }
     background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .14);
     border-radius: 18px; backdrop-filter: blur(10px);
 }
-.off-card h1 { font-family: 'Cormorant Garamond', serif; font-weight: 600; font-size: 34px; margin-bottom: 12px; }
+.off-card h1 { font-family: 'Playfair Display', serif; font-style: italic; font-weight: 500; font-size: 32px; margin-bottom: 12px; }
 .off-card p { color: rgba(225, 233, 255, .8); font-size: 14.5px; line-height: 1.7; margin-bottom: 24px; }
 .off-card a {
     display: inline-block; padding: 12px 26px; border-radius: 999px; text-decoration: none;
@@ -262,7 +299,6 @@ body.idle .controls, .launching .controls { opacity: 0; pointer-events: none; }
 .off-card a.ghost { background: transparent; color: #e6ecff; border: 1px solid rgba(255, 255, 255, .25); }
 
 @media (prefers-reduced-motion: reduce) {
-    .launch-btn { animation: none; }
     .dust { display: none; }
 }
 </style>
@@ -294,156 +330,30 @@ body.idle .controls, .launching .controls { opacity: 0; pointer-events: none; }
 <div class="badge">Rehearsal — the website will not change</div>
 
 <main class="stage" id="stage">
-    <svg class="scene" id="scene" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+    <img class="layer" src="<?= $img ?>bg.jpg" alt="">
+    <div id="floor"></div>
+    <svg id="rays" viewBox="0 0 1672 941" preserveAspectRatio="none" aria-hidden="true">
         <defs>
-            <radialGradient id="spot" cx="50%" cy="0%" r="75%">
-                <stop offset="0" stop-color="#5d86e0" stop-opacity=".55"/>
-                <stop offset=".45" stop-color="#2a55b5" stop-opacity=".18"/>
-                <stop offset="1" stop-color="#0a1f5c" stop-opacity="0"/>
-            </radialGradient>
-            <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stop-color="#0a2466" stop-opacity="0"/>
-                <stop offset=".25" stop-color="#061a4f" stop-opacity=".55"/>
-                <stop offset="1" stop-color="#020a26" stop-opacity=".95"/>
-            </linearGradient>
-            <radialGradient id="floorGlowGrad" cx="50%" cy="50%" r="50%">
-                <stop offset="0" stop-color="#4f8bff" stop-opacity=".95"/>
-                <stop offset=".4" stop-color="#2a5fe0" stop-opacity=".45"/>
-                <stop offset="1" stop-color="#0b2a8a" stop-opacity="0"/>
-            </radialGradient>
-            <radialGradient id="gemGlowGrad" cx="50%" cy="50%" r="50%">
-                <stop offset="0" stop-color="#3f7bff" stop-opacity=".75"/>
-                <stop offset=".5" stop-color="#1f4fd8" stop-opacity=".25"/>
-                <stop offset="1" stop-color="#0b2a8a" stop-opacity="0"/>
-            </radialGradient>
             <linearGradient id="ray" x1="0" y1="0" x2="1" y2="0">
-                <stop offset="0" stop-color="#bcd3ff" stop-opacity=".0"/>
-                <stop offset=".15" stop-color="#d8e5ff" stop-opacity=".55"/>
+                <stop offset="0" stop-color="#bcd3ff" stop-opacity="0"/>
+                <stop offset=".12" stop-color="#d8e5ff" stop-opacity=".5"/>
                 <stop offset="1" stop-color="#8fb1ff" stop-opacity="0"/>
             </linearGradient>
-
-            <!-- satin -->
-            <linearGradient id="satinBack" x1="0" y1="0" x2="1" y2="0">
-                <stop offset="0"   stop-color="#0a1f6e"/>
-                <stop offset=".18" stop-color="#1b3fa8"/>
-                <stop offset=".3"  stop-color="#2f5cd0"/>
-                <stop offset=".42" stop-color="#173896"/>
-                <stop offset=".58" stop-color="#1a3c9f"/>
-                <stop offset=".72" stop-color="#2e5acb"/>
-                <stop offset=".85" stop-color="#16348f"/>
-                <stop offset="1"   stop-color="#0a1d66"/>
-            </linearGradient>
-            <linearGradient id="satinBackV" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stop-color="#000" stop-opacity="0"/>
-                <stop offset=".75" stop-color="#000" stop-opacity=".1"/>
-                <stop offset="1" stop-color="#010824" stop-opacity=".55"/>
-            </linearGradient>
-            <linearGradient id="satinHood" x1="0" y1="0" x2="1" y2=".35">
-                <stop offset="0"   stop-color="#1a3aa0"/>
-                <stop offset=".2"  stop-color="#3b6ae0"/>
-                <stop offset=".38" stop-color="#2450c4"/>
-                <stop offset=".55" stop-color="#3a68dc"/>
-                <stop offset=".75" stop-color="#1c3fa6"/>
-                <stop offset="1"   stop-color="#0d2577"/>
-            </linearGradient>
-            <linearGradient id="hoodShade" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stop-color="#ffffff" stop-opacity=".12"/>
-                <stop offset=".35" stop-color="#ffffff" stop-opacity="0"/>
-                <stop offset="1" stop-color="#020b30" stop-opacity=".55"/>
-            </linearGradient>
-            <linearGradient id="hemUnder" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stop-color="#0b2370"/>
-                <stop offset="1" stop-color="#06184f"/>
-            </linearGradient>
-            <filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="7"/></filter>
-            <filter id="softer" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="22"/></filter>
-            <filter id="hemShadow" x="-20%" y="-40%" width="140%" height="180%"><feGaussianBlur stdDeviation="10"/></filter>
-
-            <!-- gem -->
-            <clipPath id="gemClip"><ellipse cx="0" cy="0" rx="245" ry="182"/></clipPath>
-            <radialGradient id="gemBody" cx="50%" cy="55%" r="60%">
-                <stop offset="0" stop-color="#2b5cff"/>
-                <stop offset=".6" stop-color="#0f31b8"/>
-                <stop offset="1" stop-color="#061a6e"/>
-            </radialGradient>
-            <radialGradient id="gemVolume" cx="50%" cy="45%" r="55%">
-                <stop offset=".55" stop-color="#000a40" stop-opacity="0"/>
-                <stop offset="1" stop-color="#000a40" stop-opacity=".55"/>
-            </radialGradient>
-            <radialGradient id="gemCore" cx="50%" cy="50%" r="50%">
-                <stop offset="0" stop-color="#6f9bff" stop-opacity=".55"/>
-                <stop offset="1" stop-color="#2d5cff" stop-opacity="0"/>
-            </radialGradient>
-            <linearGradient id="sweepGrad" x1="0" y1="0" x2="1" y2="0">
-                <stop offset="0" stop-color="#fff" stop-opacity="0"/>
-                <stop offset=".5" stop-color="#fff" stop-opacity=".55"/>
-                <stop offset="1" stop-color="#fff" stop-opacity="0"/>
-            </linearGradient>
-            <linearGradient id="reflFade" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stop-color="#fff" stop-opacity=".28"/>
-                <stop offset=".55" stop-color="#fff" stop-opacity="0"/>
-            </linearGradient>
-            <mask id="reflMask"><rect x="500" y="737" width="600" height="200" fill="url(#reflFade)"/></mask>
         </defs>
-
-        <!-- stage light + floor -->
-        <rect x="-400" y="-100" width="2400" height="1100" fill="url(#spot)"/>
-        <rect x="-400" y="640" width="2400" height="400" fill="url(#floor)"/>
-        <ellipse id="floorGlow" cx="800" cy="748" rx="520" ry="58" fill="url(#floorGlowGrad)"/>
-
-        <!-- light rays (after unveiling) -->
-        <g id="rays"></g>
-
-        <!-- satin lying behind the gem -->
-        <g id="backDrape">
-            <path fill="url(#satinBack)" d="M-60 742 C 110 730 250 705 360 648 C 455 598 515 488 590 412 C 660 342 735 318 800 318 C 875 318 950 338 1020 402 C 1098 474 1150 590 1255 652 C 1355 708 1480 726 1660 730 L 1660 800 C 1320 784 1040 772 800 772 C 560 772 280 784 -60 800 Z"/>
-            <path fill="url(#satinBackV)" d="M-60 742 C 110 730 250 705 360 648 C 455 598 515 488 590 412 C 660 342 735 318 800 318 C 875 318 950 338 1020 402 C 1098 474 1150 590 1255 652 C 1355 708 1480 726 1660 730 L 1660 800 C 1320 784 1040 772 800 772 C 560 772 280 784 -60 800 Z"/>
-            <!-- folds -->
-            <g filter="url(#soft)" opacity=".75">
-                <path d="M40 748 C 180 730 300 700 400 640 C 470 596 520 520 560 470" stroke="#6e94ff" stroke-width="10" fill="none" opacity=".55"/>
-                <path d="M150 770 C 280 752 390 716 470 660 C 520 622 545 585 565 545" stroke="#04113f" stroke-width="18" fill="none" opacity=".6"/>
-                <path d="M1560 752 C 1420 736 1310 706 1230 650 C 1170 606 1130 540 1095 480" stroke="#6e94ff" stroke-width="10" fill="none" opacity=".5"/>
-                <path d="M1470 772 C 1340 756 1250 726 1180 676 C 1140 646 1120 620 1105 590" stroke="#04113f" stroke-width="18" fill="none" opacity=".6"/>
-                <path d="M260 740 C 330 724 380 700 430 668" stroke="#8fb0ff" stroke-width="5" fill="none" opacity=".5"/>
-                <path d="M1340 742 C 1280 728 1230 706 1190 680" stroke="#8fb0ff" stroke-width="5" fill="none" opacity=".45"/>
-            </g>
-        </g>
-
-        <!-- glow + gem -->
-        <ellipse id="gemGlow" cx="800" cy="575" rx="330" ry="230" fill="url(#gemGlowGrad)" filter="url(#softer)" opacity=".55"/>
-        <g id="gemReflection" mask="url(#reflMask)">
-            <use href="#gemWrap" transform="translate(0 1474) scale(1 -1)"/>
-        </g>
-        <g id="gemWrap">
-            <g id="gem" transform="translate(800 555)">
-                <ellipse rx="245" ry="182" fill="url(#gemBody)"/>
-                <g id="facets"></g>
-                <ellipse rx="150" ry="110" fill="url(#gemCore)"/>
-                <g id="glints"></g>
-                <g clip-path="url(#gemClip)">
-                    <rect id="sweep" x="-160" y="-220" width="160" height="440" fill="url(#sweepGrad)" transform="skewX(-18)" style="mix-blend-mode:screen"/>
-                </g>
-                <ellipse rx="245" ry="182" fill="url(#gemVolume)"/>
-                <ellipse rx="244" ry="181" fill="none" stroke="#a9c2ff" stroke-opacity=".55" stroke-width="2"/>
-            </g>
-        </g>
-
-        <!-- satin hood over the gem -->
-        <g id="hood">
-            <path d="M560 520 C 620 450 720 420 805 420 C 900 420 990 455 1050 540 L 1050 600 C 990 520 900 480 805 480 C 720 480 630 510 580 570 Z"
-                  fill="#010a30" opacity=".6" filter="url(#hemShadow)"/>
-            <path fill="url(#satinHood)" d="M488 752 C 515 650 530 530 592 440 C 650 358 735 326 812 326 C 905 326 992 360 1050 432 C 1104 500 1090 572 1118 648 C 1136 700 1160 734 1215 752 L 1100 756 C 1085 666 1072 580 1040 512 C 996 450 906 408 806 410 C 702 412 628 456 598 532 C 578 590 572 676 560 756 Z"/>
-            <path fill="url(#hoodShade)" d="M488 752 C 515 650 530 530 592 440 C 650 358 735 326 812 326 C 905 326 992 360 1050 432 C 1104 500 1090 572 1118 648 C 1136 700 1160 734 1215 752 L 1100 756 C 1085 666 1072 580 1040 512 C 996 450 906 408 806 410 C 702 412 628 456 598 532 C 578 590 572 676 560 756 Z"/>
-            <!-- inside of the hem -->
-            <path fill="url(#hemUnder)" d="M598 532 C 628 456 702 412 806 410 C 906 408 996 450 1040 512 C 990 462 905 428 806 430 C 712 432 640 470 598 532 Z"/>
-            <g filter="url(#soft)">
-                <path d="M620 404 C 680 356 748 342 812 342 C 880 342 940 360 990 396" stroke="#b5ccff" stroke-width="6" fill="none" opacity=".45"/>
-                <path d="M540 700 C 552 610 566 530 612 470" stroke="#7aa0ff" stroke-width="8" fill="none" opacity=".5"/>
-                <path d="M1100 660 C 1086 600 1082 540 1058 490" stroke="#071a5c" stroke-width="16" fill="none" opacity=".7"/>
-                <path d="M1170 740 C 1140 712 1126 680 1116 640" stroke="#6f95ff" stroke-width="6" fill="none" opacity=".45"/>
-            </g>
-        </g>
+        <g id="rayGroup"></g>
     </svg>
+    <div id="gemGlow"></div>
+    <div id="reflect"><img src="<?= $img ?>gem.png" alt=""></div>
+    <div class="gem-box" id="gemWrap">
+        <img src="<?= $img ?>gem.png" alt="Blue sapphire">
+        <div class="sweep"></div>
+        <span class="twinkle" style="left:81%;top:47%;animation-delay:.2s"></span>
+        <span class="twinkle" style="left:56%;top:70%;animation-delay:1.1s"></span>
+        <span class="twinkle" style="left:17%;top:40%;animation-delay:1.8s"></span>
+        <span class="twinkle" style="left:63%;top:27%;animation-delay:.7s"></span>
+    </div>
+    <img class="layer" id="plate" src="<?= $img ?>plate.jpg" alt="">
+    <div id="edge"></div>
 
     <div class="dust" id="dust"></div>
 
@@ -475,125 +385,49 @@ body.idle .controls, .launching .controls { opacity: 0; pointer-events: none; }
     var ENDPOINT = <?= json_encode(BASE_URL . 'admin/launch.php') ?>;
     var SVGNS = 'http://www.w3.org/2000/svg';
     var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-    /* ---------- build the gemstone (oval brilliant, top view) ---------- */
-    var rx = 245, ry = 182, seed = 7;
+    var seed = 11, i;
     function rnd() { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; }
-    function P(deg, r) { var a = deg * Math.PI / 180; return [Math.cos(a) * rx * r, Math.sin(a) * ry * r]; }
-    var G = [], T = [], S = [], i, j;
-    for (i = 0; i < 16; i++) G.push(P(i * 22.5, 1));
-    for (j = 0; j < 8; j++) { T.push(P(j * 45 + 22.5, .5)); S.push(P(j * 45, .74)); }
-    var facets = [];
-    for (j = 0; j < 8; j++) {
-        var jp = (j + 1) % 8, jm = (j + 7) % 8;
-        facets.push({ pts: [T[jm], T[j], S[j]], tilt: .35 });                                     // star
-        facets.push({ pts: [S[j], T[j], S[jp], G[2 * j + 1]], tilt: .6 });                         // bezel
-        facets.push({ pts: [S[j], G[(2 * j + 15) % 16], G[2 * j]], tilt: .85 });                   // upper girdle
-        facets.push({ pts: [S[j], G[2 * j], G[2 * j + 1]], tilt: .85 });
-    }
-    var L = [.55, -.75];               // light from the upper right
-    var facetsG = document.getElementById('facets'), glintsG = document.getElementById('glints');
-    function poly(pts) { return pts.map(function (p) { return p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' '); }
-    facets.forEach(function (f, k) {
-        var cx = 0, cy = 0;
-        f.pts.forEach(function (p) { cx += p[0] / rx; cy += p[1] / ry; });
-        cx /= f.pts.length; cy /= f.pts.length;
-        var len = Math.hypot(cx, cy) || 1, nx = cx / len, ny = cy / len;
-        var lit = Math.max(0, nx * L[0] + ny * L[1]) * f.tilt;
-        var back = Math.max(0, -(nx * L[0] + ny * L[1])) * f.tilt;   // light passing through the far side
-        var b = .34 + lit * .55 + back * .28 + (rnd() - .5) * .34;
-        if (k % 7 === 3) b *= .45;                                         // deep contrast facets
-        var light = Math.max(8, Math.min(92, 10 + b * 62));
-        var sat = light > 70 ? 70 : 96;
-        var el = document.createElementNS(SVGNS, 'polygon');
-        el.setAttribute('points', poly(f.pts));
-        el.setAttribute('fill', 'hsl(' + (224 + (rnd() - .5) * 6).toFixed(0) + ',' + sat + '%,' + light.toFixed(0) + '%)');
-        el.setAttribute('stroke', 'rgba(170,200,255,.28)');
-        el.setAttribute('stroke-width', '1');
-        facetsG.appendChild(el);
-        if (light > 58 || rnd() > .82) {                                   // facets that sparkle after the reveal
-            var g = document.createElementNS(SVGNS, 'polygon');
-            g.setAttribute('points', poly(f.pts));
-            g.setAttribute('fill', '#eef4ff');
-            g.setAttribute('class', 'glint');
-            g.style.animationDelay = (rnd() * 2.8).toFixed(2) + 's';
-            glintsG.appendChild(g);
-        }
-    });
-    // table facet + two bright reflections like a studio-lit stone
-    var table = document.createElementNS(SVGNS, 'polygon');
-    table.setAttribute('points', poly(T));
-    table.setAttribute('fill', 'hsl(226,98%,42%)');
-    table.setAttribute('stroke', 'rgba(170,200,255,.35)');
-    facetsG.appendChild(table);
-    T.forEach(function (p, n) {                                            // pavilion seen through the table
-        var q = T[(n + 1) % 8], mid = [(p[0] + q[0]) * .5, (p[1] + q[1]) * .5];
-        [[[0, 0], p, mid], [[0, 0], mid, q]].forEach(function (tri, h) {
-            var el = document.createElementNS(SVGNS, 'polygon');
-            el.setAttribute('points', poly(tri));
-            var lt = (n + h) % 2 ? 30 + rnd() * 12 : 46 + rnd() * 16;
-            el.setAttribute('fill', 'hsl(226,100%,' + lt.toFixed(0) + '%)');
-            el.setAttribute('stroke', 'rgba(190,215,255,.22)');
-            facetsG.appendChild(el);
-        });
-    });
-    var inner = document.createElementNS(SVGNS, 'polygon');
-    inner.setAttribute('points', poly(T.map(function (p) { return [p[0] * .55, p[1] * .55]; })));
-    inner.setAttribute('fill', 'hsla(222,100%,62%,.35)');
-    inner.setAttribute('stroke', 'rgba(200,222,255,.4)');
-    facetsG.appendChild(inner);
-    [[T[6], T[7], S[7]], [S[7], T[7], S[0], G[15]], [T[0], T[7], [T[0][0] * .55, T[0][1] * .55], [T[7][0] * .55, T[7][1] * .55]]].forEach(function (pts, n) {
-        var hl = document.createElementNS(SVGNS, 'polygon');
-        hl.setAttribute('points', poly(pts));
-        hl.setAttribute('fill', n === 1 ? '#f4f8ff' : '#c9dbff');
-        hl.setAttribute('opacity', n === 1 ? '.92' : '.7');
-        facetsG.appendChild(hl);
-    });
 
-    /* ---------- light rays ---------- */
-    var rays = document.getElementById('rays');
+    /* light rays from the stone */
+    var rays = document.getElementById('rayGroup');
     for (i = 0; i < 18; i++) {
         var ray = document.createElementNS(SVGNS, 'polygon');
-        var w = 10 + rnd() * 22, len2 = 650 + rnd() * 350;
-        ray.setAttribute('points', '0,0 ' + len2 + ',' + (-w) + ' ' + len2 + ',' + w);
+        var w = 10 + rnd() * 22, len = 700 + rnd() * 380;
+        ray.setAttribute('points', '0,0 ' + len + ',' + (-w) + ' ' + len + ',' + w);
         ray.setAttribute('fill', 'url(#ray)');
-        ray.setAttribute('transform', 'translate(800 555) rotate(' + (i * 20 + rnd() * 8).toFixed(1) + ')');
+        ray.setAttribute('transform', 'translate(836 572) rotate(' + (i * 20 + rnd() * 8).toFixed(1) + ')');
         rays.appendChild(ray);
     }
 
-    /* ---------- ambient dust ---------- */
+    /* ambient dust */
     var dust = document.getElementById('dust');
-    if (!reduced) for (i = 0; i < 34; i++) {
-        var d = document.createElement('i'), s = 1 + rnd() * 2.4;
-        d.style.cssText = 'left:' + (8 + rnd() * 84) + '%;top:' + (35 + rnd() * 55) + '%;width:' + s + 'px;height:' + s + 'px;'
-            + 'animation-duration:' + (9 + rnd() * 10) + 's;animation-delay:' + (-rnd() * 18) + 's;--o:' + (.25 + rnd() * .5);
+    if (!reduced) for (i = 0; i < 30; i++) {
+        var d = document.createElement('i'), s = 1 + rnd() * 2.2;
+        d.style.cssText = 'left:' + (6 + rnd() * 88) + '%;top:' + (30 + rnd() * 60) + '%;width:' + s + 'px;height:' + s + 'px;'
+            + 'animation-duration:' + (9 + rnd() * 10) + 's;animation-delay:' + (-rnd() * 18) + 's;--o:' + (.2 + rnd() * .45);
         dust.appendChild(d);
     }
 
-    /* ---------- controls ---------- */
+    /* controls */
     var body = document.body, idleTimer;
     function wake() { body.classList.remove('idle'); clearTimeout(idleTimer); idleTimer = setTimeout(function () { body.classList.add('idle'); }, 2500); }
     ['mousemove', 'mousedown', 'touchstart', 'keydown'].forEach(function (ev) { document.addEventListener(ev, wake, { passive: true }); });
     wake();
     function toggleFs() {
-        if (!document.fullscreenElement) { (document.documentElement.requestFullscreen || function () {}).call(document.documentElement); }
+        if (!document.fullscreenElement) { if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen(); }
         else if (document.exitFullscreen) { document.exitFullscreen(); }
     }
     document.getElementById('fsBtn').addEventListener('click', toggleFs);
     document.addEventListener('keydown', function (e) { if ((e.key === 'f' || e.key === 'F') && !e.ctrlKey && !e.metaKey) toggleFs(); });
     var rehearsal = /[?&]rehearse=1/.test(location.search);
     if (rehearsal) body.classList.add('rehearsal');
-    document.getElementById('rehearseBtn').addEventListener('click', function () {
-        location.href = ENDPOINT + (rehearsal ? '' : '?rehearse=1');
-    });
-    document.getElementById('rehearseBtn').textContent = rehearsal ? 'End rehearsal' : 'Rehearse';
+    var rb = document.getElementById('rehearseBtn');
+    rb.textContent = rehearsal ? 'End rehearsal' : 'Rehearse';
+    rb.addEventListener('click', function () { location.href = ENDPOINT + (rehearsal ? '' : '?rehearse=1'); });
 
-    function toast(msg) {
-        var t = document.getElementById('toast');
-        t.textContent = msg; t.style.display = 'block';
-    }
+    function toast(msg) { var t = document.getElementById('toast'); t.textContent = msg; t.style.display = 'block'; }
 
-    /* ---------- sparks ---------- */
+    /* sparks */
     function burst() {
         if (reduced) return;
         var stage = document.getElementById('stage'), W = stage.clientWidth;
@@ -612,7 +446,7 @@ body.idle .controls, .launching .controls { opacity: 0; pointer-events: none; }
         }
     }
 
-    /* ---------- launch ---------- */
+    /* launch */
     var btn = document.getElementById('launchBtn'), busy = false;
     function sleep(ms) { return new Promise(function (r) { setTimeout(r, reduced ? Math.min(ms, 400) : ms); }); }
 
@@ -641,13 +475,13 @@ body.idle .controls, .launching .controls { opacity: 0; pointer-events: none; }
             body.classList.add('launching');
             btn.classList.add('gone');
             document.getElementById('headBefore').classList.add('out');
-            sleep(1500).then(function () {
+            sleep(2300).then(function () {
                 body.classList.add('revealed');
                 burst();
-                return sleep(1400);
+                return sleep(1100);
             }).then(function () {
                 document.getElementById('headAfter').classList.add('in');
-                return sleep(3200);
+                return sleep(3400);
             }).then(function () {
                 document.getElementById('finale').classList.add('go');
                 return sleep(1700);
